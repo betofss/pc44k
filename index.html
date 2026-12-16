@@ -50,6 +50,13 @@
             border: 1px solid rgba(16, 185, 129, 0.55);
             box-shadow: 0 0 18px rgba(16, 185, 129, 0.14);
         }
+        .timer-paused-badge {
+            animation: pulsePause 1.5s infinite;
+        }
+        @keyframes pulsePause {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.45; }
+        }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #0a0f1c; }
         ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
@@ -156,11 +163,14 @@
                 <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
                     <i class="fa-solid fa-flask-vial text-purple-400 shrink-0"></i>
                     <div class="min-w-0">
-                        <div class="text-[9px] sm:text-[10px] uppercase tracking-wider text-purple-300 font-semibold truncate">Pesquisa Tecnologia Aliança [44K]</div>
+                        <div class="text-[9px] sm:text-[10px] uppercase tracking-wider text-purple-300 font-semibold truncate flex items-center gap-1.5">
+                            <span>Pesquisa Tecnologia Aliança [44K]</span>
+                            <span id="alliance-paused-tag" class="hidden text-[9px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 rounded timer-paused-badge">PAUSADO</span>
+                        </div>
                         <div class="font-tactical text-sm sm:text-base font-bold text-white truncate" id="global-alliance-tech-timer">CONCLUÍDA / LIVRE</div>
                     </div>
                 </div>
-                <button onclick="openEditModal(1, true)" class="text-xs bg-purple-600/25 hover:bg-purple-600/40 active:scale-95 text-purple-200 border border-purple-500/40 px-2.5 py-1.5 rounded-lg transition flex items-center gap-1.5 shrink-0">
+                <button onclick="openSectionEditor(1, 'alliance_tech')" class="text-xs bg-purple-600/25 hover:bg-purple-600/40 active:scale-95 text-purple-200 border border-purple-500/40 px-2.5 py-1.5 rounded-lg transition flex items-center gap-1.5 shrink-0">
                     <i class="fa-solid fa-pen"></i> <span>Alterar Aliança</span>
                 </button>
             </div>
@@ -185,222 +195,326 @@
         </div>
     </div>
 
-    <!-- Modal Completo de Edição do Personagem -->
-    <div id="edit-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden items-center justify-center p-2 sm:p-4 overflow-y-auto">
-        <div class="bg-police-800 border border-blue-500/40 rounded-2xl max-w-3xl w-full p-4 sm:p-6 shadow-2xl my-3 sm:my-6 max-h-[94vh] overflow-y-auto">
-            <div class="flex justify-between items-center border-b border-slate-700 pb-3 mb-4 sticky top-0 bg-police-800 z-10 gap-2">
-                <h3 class="font-tactical text-base sm:text-xl font-bold text-white flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
-                    <i class="fa-solid fa-pen-to-square text-amber-400 shrink-0"></i>
-                    <span>Atualizar Agente:</span>
-                    <span id="modal-char-title" class="text-blue-400 truncate"></span>
-                </h3>
+    <!-- Modal 1: Seletor de Categoria (NÃO pausa nada enquanto escolhe) -->
+    <div id="category-picker-modal" class="fixed inset-0 bg-black/75 backdrop-blur-xs z-50 hidden items-center justify-center p-3 sm:p-4">
+        <div class="bg-police-800 border border-amber-500/40 rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-3 mb-3">
+                <div>
+                    <div class="text-[10px] uppercase tracking-wider text-emerald-400 font-semibold flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> Timers rodando ao vivo
+                    </div>
+                    <h3 class="font-tactical text-base sm:text-lg font-bold text-white mt-0.5">
+                        O que deseja atualizar em <span id="picker-char-name" class="text-amber-400"></span>?
+                    </h3>
+                </div>
+                <button onclick="closeCategoryPicker()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-700">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <p class="text-xs text-slate-400 mb-3">
+                Selecione uma seção abaixo. Apenas os temporizadores da área escolhida serão pausados durante a edição.
+            </p>
+
+            <div class="space-y-2">
+                <button onclick="selectCategoryToEdit('profile')" class="w-full text-left bg-police-900/90 hover:bg-blue-950/60 border border-slate-700 hover:border-blue-500/50 p-3 rounded-xl transition flex items-center justify-between group">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-id-badge"></i>
+                        </div>
+                        <div>
+                            <div class="font-semibold text-sm text-white group-hover:text-blue-300">Perfil, Poder & Mobilização</div>
+                            <div class="text-[11px] text-slate-400">Nick, Rank, Poder, Tropas e Rally (sem pausar timers)</div>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-slate-500 group-hover:text-blue-400 text-xs"></i>
+                </button>
+
+                <button onclick="selectCategoryToEdit('resources')" class="w-full text-left bg-police-900/90 hover:bg-emerald-950/60 border border-slate-700 hover:border-emerald-500/50 p-3 rounded-xl transition flex items-center justify-between group">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-bolt"></i>
+                        </div>
+                        <div>
+                            <div class="font-semibold text-sm text-white group-hover:text-emerald-300">Energia, Armazém & Doações</div>
+                            <div class="text-[11px] text-slate-400">Pausa apenas Armazém, Energia, Doações e Marchas</div>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-slate-500 group-hover:text-emerald-400 text-xs"></i>
+                </button>
+
+                <button onclick="selectCategoryToEdit('buildings')" class="w-full text-left bg-police-900/90 hover:bg-amber-950/60 border border-slate-700 hover:border-amber-500/50 p-3 rounded-xl transition flex items-center justify-between group">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-hammer"></i>
+                        </div>
+                        <div>
+                            <div class="font-semibold text-sm text-white group-hover:text-amber-300">Construções, Níveis & Filas de Obra</div>
+                            <div class="text-[11px] text-slate-400">Pausa apenas Próx. Fila Livre e Obra do Gabinete</div>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-slate-500 group-hover:text-amber-400 text-xs"></i>
+                </button>
+
+                <button onclick="selectCategoryToEdit('basetech')" class="w-full text-left bg-police-900/90 hover:bg-cyan-950/60 border border-slate-700 hover:border-cyan-500/50 p-3 rounded-xl transition flex items-center justify-between group">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-cyan-500/15 text-cyan-400 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-microscope"></i>
+                        </div>
+                        <div>
+                            <div class="font-semibold text-sm text-white group-hover:text-cyan-300">Pesquisa Tecnologia da Base</div>
+                            <div class="text-[11px] text-slate-400">Pausa apenas o cronômetro de Tec. da Base</div>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-slate-500 group-hover:text-cyan-400 text-xs"></i>
+                </button>
+
+                <button onclick="selectCategoryToEdit('training')" class="w-full text-left bg-police-900/90 hover:bg-indigo-950/60 border border-slate-700 hover:border-indigo-500/50 p-3 rounded-xl transition flex items-center justify-between group">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-person-military-rifle"></i>
+                        </div>
+                        <div>
+                            <div class="font-semibold text-sm text-white group-hover:text-indigo-300">Treino de Tropas (Guarda/Atirador/Moto)</div>
+                            <div class="text-[11px] text-slate-400">Pausa apenas os 3 cronômetros de treino</div>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-slate-500 group-hover:text-indigo-400 text-xs"></i>
+                </button>
+
+                <button onclick="selectCategoryToEdit('alliance_tech')" class="w-full text-left bg-purple-950/30 hover:bg-purple-900/40 border border-purple-500/30 hover:border-purple-400 p-3 rounded-xl transition flex items-center justify-between group">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-purple-500/20 text-purple-300 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-flask-vial"></i>
+                        </div>
+                        <div>
+                            <div class="font-semibold text-sm text-purple-200">Pesquisa Tecnologia da Aliança [44K]</div>
+                            <div class="text-[11px] text-purple-300/70">Pausa apenas a Tec. Aliança (sincroniza nas 5 contas)</div>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-purple-400 text-xs"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 2: Edição Seletiva da Categoria Escolhida -->
+    <div id="edit-modal" class="fixed inset-0 bg-black/80 backdrop-blur-xs z-50 hidden items-center justify-center p-2 sm:p-4 overflow-y-auto">
+        <div class="bg-police-800 border border-blue-500/40 rounded-2xl max-w-xl w-full p-4 sm:p-6 shadow-2xl my-3 sm:my-6 max-h-[94vh] overflow-y-auto">
+            <div class="flex justify-between items-start border-b border-slate-700 pb-3 mb-4 sticky top-0 bg-police-800 z-10 gap-2">
+                <div class="min-w-0">
+                    <div class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded mb-1">
+                        <i class="fa-solid fa-pause"></i>
+                        <span id="modal-pause-indicator">Apenas esta seção pausada</span>
+                    </div>
+                    <h3 class="font-tactical text-base sm:text-xl font-bold text-white flex flex-wrap items-center gap-1.5 min-w-0">
+                        <span id="modal-section-title">Editar Seção</span>
+                        <span class="text-slate-400">•</span>
+                        <span id="modal-char-title" class="text-blue-400 truncate"></span>
+                    </h3>
+                </div>
                 <button type="button" onclick="closeEditModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-700 shrink-0">
                     <i class="fa-solid fa-xmark text-xl"></i>
                 </button>
             </div>
 
-            <form id="edit-form" onsubmit="saveCharacterData(event)" class="space-y-4 sm:space-y-5">
+            <form id="edit-form" onsubmit="saveSectionData(event)" class="space-y-4">
                 <input type="hidden" id="edit-id">
+                <input type="hidden" id="edit-section">
 
-                <!-- 1. Dados Gerais & Poder -->
-                <div>
-                    <h4 class="text-xs font-bold text-blue-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-                        <i class="fa-solid fa-id-badge"></i> Perfil, Poder & Mobilização
-                    </h4>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+                <!-- SEÇÃO 1: Perfil, Poder & Mobilização -->
+                <div id="section-box-profile" class="edit-section-box hidden space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                         <div>
                             <label class="block text-[11px] text-slate-400 mb-1">Nick</label>
-                            <input type="text" id="edit-name" required class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 sm:py-1.5 text-white focus:border-blue-500 focus:outline-none">
+                            <input type="text" id="edit-name" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white focus:border-blue-500 focus:outline-none">
                         </div>
                         <div>
                             <label class="block text-[11px] text-slate-400 mb-1">Rank Aliança</label>
-                            <input type="text" id="edit-rank" required class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 sm:py-1.5 text-white focus:border-blue-500 focus:outline-none">
+                            <input type="text" id="edit-rank" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white focus:border-blue-500 focus:outline-none">
                         </div>
                         <div>
                             <label class="block text-[11px] text-slate-400 mb-1">Poder Total</label>
-                            <input type="number" id="edit-power" min="0" required class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 sm:py-1.5 text-white focus:border-blue-500 focus:outline-none">
+                            <input type="number" id="edit-power" min="0" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white focus:border-blue-500 focus:outline-none">
                         </div>
                         <div>
                             <label class="block text-[11px] text-slate-400 mb-1">Qtd. Tropas</label>
-                            <input type="number" id="edit-troops" min="0" required class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 sm:py-1.5 text-white focus:border-blue-500 focus:outline-none">
+                            <input type="number" id="edit-troops" min="0" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white focus:border-blue-500 focus:outline-none">
                         </div>
-                        <div class="sm:col-span-1 lg:col-span-2">
+                        <div>
                             <label class="block text-[11px] text-slate-400 mb-1">Capacidade da Mobilização</label>
-                            <input type="number" id="edit-rally-cap" min="0" required class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 sm:py-1.5 text-white focus:border-blue-500 focus:outline-none">
+                            <input type="number" id="edit-rally-cap" min="0" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white focus:border-blue-500 focus:outline-none">
                         </div>
-                        <div class="sm:col-span-1 lg:col-span-2">
-                            <label class="block text-[11px] text-slate-400 mb-1">Poder da Mobilização (0 = Não Calculado)</label>
-                            <input type="number" id="edit-rally-power" min="0" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 sm:py-1.5 text-white focus:border-blue-500 focus:outline-none">
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Poder da Mobilização (0 = Não Calc.)</label>
+                            <input type="number" id="edit-rally-power" min="0" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white focus:border-blue-500 focus:outline-none">
                         </div>
                     </div>
                 </div>
 
-                <!-- 2. Energia, Armazém e Doações -->
-                <div class="border-t border-slate-700/70 pt-4">
-                    <h4 class="text-xs font-bold text-emerald-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-                        <i class="fa-solid fa-bolt"></i> Energia, Armazém & Doações da Aliança
-                    </h4>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
+                <!-- SEÇÃO 2: Energia, Armazém & Doações -->
+                <div id="section-box-resources" class="edit-section-box hidden space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                         <div>
                             <label class="block text-[11px] text-slate-400 mb-1">Energia Atual / Máx</label>
                             <div class="flex gap-1.5">
-                                <input type="number" id="edit-energy-curr" min="0" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-2 sm:py-1.5 text-white">
-                                <input type="number" id="edit-energy-max" min="1" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-2 sm:py-1.5 text-white">
+                                <input type="number" id="edit-energy-curr" min="0" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-2 text-white">
+                                <input type="number" id="edit-energy-max" min="1" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-2 text-white">
                             </div>
                         </div>
                         <div>
                             <label class="block text-[11px] text-slate-400 mb-1">Recarga 1 Energia (min)</label>
-                            <input type="number" id="edit-energy-rate" min="1" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 sm:py-1.5 text-white">
+                            <input type="number" id="edit-energy-rate" min="1" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
                         </div>
                         <div>
-                            <label class="block text-[11px] text-slate-400 mb-1">Armazém (Horas : Min)</label>
+                            <label class="block text-[11px] text-slate-400 mb-1">Remessa Armazém (Horas : Min)</label>
                             <div class="flex gap-1.5">
-                                <input type="number" id="edit-wh-h" min="0" max="48" placeholder="H" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-2 sm:py-1.5 text-white">
-                                <input type="number" id="edit-wh-m" min="0" max="59" placeholder="M" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-2 sm:py-1.5 text-white">
+                                <input type="number" id="edit-wh-h" min="0" max="48" placeholder="H" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-2 text-white">
+                                <input type="number" id="edit-wh-m" min="0" max="59" placeholder="M" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-2 text-white">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Filas Marcha (Ocup / Total)</label>
+                            <div class="flex gap-1.5">
+                                <input type="number" id="edit-march-curr" min="0" max="10" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-2 text-white">
+                                <input type="number" id="edit-march-max" min="1" max="10" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-2 text-white">
                             </div>
                         </div>
                         <div>
                             <label class="block text-[11px] text-slate-400 mb-1">Doações Disp. / Máx</label>
                             <div class="flex gap-1.5">
-                                <input type="number" id="edit-don-curr" min="0" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-2 sm:py-1.5 text-white">
-                                <input type="number" id="edit-don-max" min="1" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-2 sm:py-1.5 text-white">
+                                <input type="number" id="edit-don-curr" min="0" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-2 text-white">
+                                <input type="number" id="edit-don-max" min="1" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-2 text-white">
                             </div>
                         </div>
                         <div>
                             <label class="block text-[11px] text-slate-400 mb-1">Recarga 1 Doação (min)</label>
-                            <input type="number" id="edit-don-rate" min="1" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 sm:py-1.5 text-white">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] text-slate-400 mb-1">Filas Marcha (Ocup / Total)</label>
-                            <div class="flex gap-1.5">
-                                <input type="number" id="edit-march-curr" min="0" max="10" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-2 sm:py-1.5 text-white">
-                                <input type="number" id="edit-march-max" min="1" max="10" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-2 sm:py-1.5 text-white">
-                            </div>
+                            <input type="number" id="edit-don-rate" min="1" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
                         </div>
                     </div>
                 </div>
 
-                <!-- 3. Nível dos 7 Edifícios & Filas de Construção -->
-                <div class="border-t border-slate-700/70 pt-4">
-                    <h4 class="text-xs font-bold text-amber-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-                        <i class="fa-solid fa-building"></i> Nível das Construções & Filas de Obra
-                    </h4>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs mb-3">
+                <!-- SEÇÃO 3: Construções, Níveis & Filas de Obra -->
+                <div id="section-box-buildings" class="edit-section-box hidden space-y-4">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
                         <div>
                             <label class="block text-slate-400 mb-1">Nv. Gabinete</label>
-                            <input type="number" id="edit-lvl-hq" min="1" max="50" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 sm:py-1.5 text-white">
+                            <input type="number" id="edit-lvl-hq" min="1" max="50" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
                         </div>
                         <div>
                             <label class="block text-slate-400 mb-1">Nv. Comunicações</label>
-                            <input type="number" id="edit-lvl-comm" min="1" max="50" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 sm:py-1.5 text-white">
+                            <input type="number" id="edit-lvl-comm" min="1" max="50" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
                         </div>
                         <div>
                             <label class="block text-slate-400 mb-1">Nv. C. Comando</label>
-                            <input type="number" id="edit-lvl-cmd" min="1" max="50" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 sm:py-1.5 text-white">
+                            <input type="number" id="edit-lvl-cmd" min="1" max="50" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
                         </div>
                         <div>
                             <label class="block text-slate-400 mb-1">Nv. C. Pesquisas</label>
-                            <input type="number" id="edit-lvl-tech" min="1" max="50" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 sm:py-1.5 text-white">
+                            <input type="number" id="edit-lvl-tech" min="1" max="50" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
                         </div>
                         <div>
                             <label class="block text-slate-400 mb-1">Nv. Div. Guarda</label>
-                            <input type="number" id="edit-lvl-guard" min="1" max="50" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 sm:py-1.5 text-white">
+                            <input type="number" id="edit-lvl-guard" min="1" max="50" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
                         </div>
                         <div>
                             <label class="block text-slate-400 mb-1">Nv. Div. Atiradores</label>
-                            <input type="number" id="edit-lvl-sniper" min="1" max="50" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 sm:py-1.5 text-white">
+                            <input type="number" id="edit-lvl-sniper" min="1" max="50" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
                         </div>
                         <div>
                             <label class="block text-slate-400 mb-1">Nv. Div. Motociclistas</label>
-                            <input type="number" id="edit-lvl-biker" min="1" max="50" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 sm:py-1.5 text-white">
+                            <input type="number" id="edit-lvl-biker" min="1" max="50" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
                         </div>
                         <div>
                             <label class="block text-slate-400 mb-1">Filas Obra (Uso / Disp)</label>
                             <div class="flex gap-1">
-                                <input type="number" id="edit-build-used" min="0" max="5" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-2 sm:py-1.5 text-white">
-                                <input type="number" id="edit-build-total" min="1" max="5" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-2 sm:py-1.5 text-white">
+                                <input type="number" id="edit-build-used" min="0" max="5" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-2 text-white">
+                                <input type="number" id="edit-build-total" min="1" max="5" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-2 text-white">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2 border-t border-slate-700/70">
+                        <div class="bg-police-900/70 p-2.5 rounded-lg border border-slate-700/70 flex items-center justify-between gap-2">
+                            <span class="text-slate-300 font-medium">Próx. Fila Livre:</span>
+                            <div class="flex items-center gap-1">
+                                <input type="number" id="edit-t-nextbuild-h" min="0" max="999" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1.5 text-white text-center"><span>h</span>
+                                <input type="number" id="edit-t-nextbuild-m" min="0" max="59" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1.5 text-white text-center"><span>m</span>
+                            </div>
+                        </div>
+                        <div class="bg-police-900/70 p-2.5 rounded-lg border border-slate-700/70 flex items-center justify-between gap-2">
+                            <span class="text-amber-300 font-medium">Obra Gabinete:</span>
+                            <div class="flex items-center gap-1">
+                                <input type="number" id="edit-t-hq-h" min="0" max="999" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1.5 text-white text-center"><span>h</span>
+                                <input type="number" id="edit-t-hq-m" min="0" max="59" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1.5 text-white text-center"><span>m</span>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- 4. Cronômetros Ativos (Construção, Pesquisa Base, Pesquisa Aliança e Treinos) -->
-                <div class="border-t border-slate-700/70 pt-4">
-                    <h4 class="text-xs font-bold text-purple-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-                        <i class="fa-solid fa-stopwatch"></i> Cronômetros de Obra, Pesquisa & Treino (Horas : Minutos)
-                    </h4>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                        <!-- Tempo Próx Fila Construção -->
-                        <div class="bg-police-900/70 p-2.5 rounded-lg border border-slate-700/70 flex flex-wrap items-center justify-between gap-2">
-                            <span class="text-slate-300 font-medium">Próx. Fila Construção Livre:</span>
-                            <div class="flex items-center gap-1">
-                                <input type="number" id="edit-t-nextbuild-h" min="0" max="999" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1 text-white text-center"><span>h</span>
-                                <input type="number" id="edit-t-nextbuild-m" min="0" max="59" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1 text-white text-center"><span>m</span>
-                            </div>
+                <!-- SEÇÃO 4: Pesquisa Tecnologia da Base -->
+                <div id="section-box-basetech" class="edit-section-box hidden space-y-3">
+                    <div class="bg-police-900/70 p-3.5 rounded-xl border border-blue-500/30 flex items-center justify-between gap-3">
+                        <div>
+                            <span class="text-blue-300 font-semibold text-sm block">Pesquisa Tecnologia da Base</span>
+                            <span class="text-xs text-slate-400">Tempo restante (0h 0m = Livre)</span>
                         </div>
-
-                        <!-- Tempo Construção Gabinete -->
-                        <div class="bg-police-900/70 p-2.5 rounded-lg border border-slate-700/70 flex flex-wrap items-center justify-between gap-2">
-                            <span class="text-slate-300 font-medium">Construção Gabinete Chefe:</span>
-                            <div class="flex items-center gap-1">
-                                <input type="number" id="edit-t-hq-h" min="0" max="999" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1 text-white text-center"><span>h</span>
-                                <input type="number" id="edit-t-hq-m" min="0" max="59" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1 text-white text-center"><span>m</span>
-                            </div>
-                        </div>
-
-                        <!-- Pesquisa Tecnologia Base -->
-                        <div class="bg-police-900/70 p-2.5 rounded-lg border border-slate-700/70 flex flex-wrap items-center justify-between gap-2">
-                            <span class="text-blue-300 font-medium">Pesquisa Tec. da Base:</span>
-                            <div class="flex items-center gap-1">
-                                <input type="number" id="edit-t-basetech-h" min="0" max="999" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1 text-white text-center"><span>h</span>
-                                <input type="number" id="edit-t-basetech-m" min="0" max="59" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1 text-white text-center"><span>m</span>
-                            </div>
-                        </div>
-
-                        <!-- Pesquisa Tecnologia Aliança (Sincronizada) -->
-                        <div id="alliance-tech-field-box" class="bg-purple-950/30 p-2.5 rounded-lg border border-purple-500/40 flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                                <span class="text-purple-300 font-semibold block">Pesquisa Tec. Aliança:</span>
-                                <span class="text-[10px] text-purple-400">Sincroniza nas 5 contas</span>
-                            </div>
-                            <div class="flex items-center gap-1">
-                                <input type="number" id="edit-t-alltech-h" min="0" max="999" class="w-14 bg-police-800 border border-purple-500/50 rounded px-2 py-1 text-white text-center"><span>h</span>
-                                <input type="number" id="edit-t-alltech-m" min="0" max="59" class="w-14 bg-police-800 border border-purple-500/50 rounded px-2 py-1 text-white text-center"><span>m</span>
-                            </div>
-                        </div>
-
-                        <!-- Treino Guarda -->
-                        <div class="bg-police-900/70 p-2.5 rounded-lg border border-slate-700/70 flex flex-wrap items-center justify-between gap-2">
-                            <span class="text-slate-300 font-medium">Treino Div. de Guarda:</span>
-                            <div class="flex items-center gap-1">
-                                <input type="number" id="edit-t-guard-h" min="0" max="999" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1 text-white text-center"><span>h</span>
-                                <input type="number" id="edit-t-guard-m" min="0" max="59" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1 text-white text-center"><span>m</span>
-                            </div>
-                        </div>
-
-                        <!-- Treino Atiradores -->
-                        <div class="bg-police-900/70 p-2.5 rounded-lg border border-slate-700/70 flex flex-wrap items-center justify-between gap-2">
-                            <span class="text-slate-300 font-medium">Treino Div. Atiradores:</span>
-                            <div class="flex items-center gap-1">
-                                <input type="number" id="edit-t-sniper-h" min="0" max="999" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1 text-white text-center"><span>h</span>
-                                <input type="number" id="edit-t-sniper-m" min="0" max="59" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1 text-white text-center"><span>m</span>
-                            </div>
-                        </div>
-
-                        <!-- Treino Motociclistas -->
-                        <div class="sm:col-span-2 bg-police-900/70 p-2.5 rounded-lg border border-slate-700/70 flex flex-wrap items-center justify-between gap-2">
-                            <span class="text-slate-300 font-medium">Treino Div. de Motociclistas:</span>
-                            <div class="flex items-center gap-1">
-                                <input type="number" id="edit-t-biker-h" min="0" max="999" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1 text-white text-center"><span>h</span>
-                                <input type="number" id="edit-t-biker-m" min="0" max="59" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1 text-white text-center"><span>m</span>
-                            </div>
+                        <div class="flex items-center gap-1.5 text-sm">
+                            <input type="number" id="edit-t-basetech-h" min="0" max="999" class="w-16 bg-police-800 border border-slate-600 rounded-lg px-2 py-2 text-white text-center font-bold"><span>h</span>
+                            <input type="number" id="edit-t-basetech-m" min="0" max="59" class="w-16 bg-police-800 border border-slate-600 rounded-lg px-2 py-2 text-white text-center font-bold"><span>m</span>
                         </div>
                     </div>
                 </div>
 
-                <div class="flex flex-col-reverse sm:flex-row justify-end gap-2.5 sm:gap-3 pt-4 border-t border-slate-700">
-                    <button type="button" onclick="closeEditModal()" class="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-sm font-medium transition">Cancelar</button>
-                    <button type="submit" class="w-full sm:w-auto px-5 py-2.5 sm:py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold shadow-lg shadow-blue-600/30 transition">Salvar & Atualizar Timers</button>
+                <!-- SEÇÃO 5: Treino de Tropas -->
+                <div id="section-box-training" class="edit-section-box hidden space-y-3 text-xs">
+                    <div class="bg-police-900/70 p-3 rounded-lg border border-slate-700/70 flex items-center justify-between gap-2">
+                        <span class="text-slate-200 font-medium text-sm">Treino Div. de Guarda:</span>
+                        <div class="flex items-center gap-1">
+                            <input type="number" id="edit-t-guard-h" min="0" max="999" class="w-16 bg-police-800 border border-slate-600 rounded px-2 py-1.5 text-white text-center"><span>h</span>
+                            <input type="number" id="edit-t-guard-m" min="0" max="59" class="w-16 bg-police-800 border border-slate-600 rounded px-2 py-1.5 text-white text-center"><span>m</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-police-900/70 p-3 rounded-lg border border-slate-700/70 flex items-center justify-between gap-2">
+                        <span class="text-slate-200 font-medium text-sm">Treino Div. Atiradores:</span>
+                        <div class="flex items-center gap-1">
+                            <input type="number" id="edit-t-sniper-h" min="0" max="999" class="w-16 bg-police-800 border border-slate-600 rounded px-2 py-1.5 text-white text-center"><span>h</span>
+                            <input type="number" id="edit-t-sniper-m" min="0" max="59" class="w-16 bg-police-800 border border-slate-600 rounded px-2 py-1.5 text-white text-center"><span>m</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-police-900/70 p-3 rounded-lg border border-slate-700/70 flex items-center justify-between gap-2">
+                        <span class="text-slate-200 font-medium text-sm">Treino Div. Motociclistas:</span>
+                        <div class="flex items-center gap-1">
+                            <input type="number" id="edit-t-biker-h" min="0" max="999" class="w-16 bg-police-800 border border-slate-600 rounded px-2 py-1.5 text-white text-center"><span>h</span>
+                            <input type="number" id="edit-t-biker-m" min="0" max="59" class="w-16 bg-police-800 border border-slate-600 rounded px-2 py-1.5 text-white text-center"><span>m</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEÇÃO 6: Pesquisa Tecnologia da Aliança -->
+                <div id="section-box-alliance_tech" class="edit-section-box hidden space-y-3">
+                    <div class="bg-purple-950/30 p-3.5 rounded-xl border border-purple-500/40 flex items-center justify-between gap-3">
+                        <div>
+                            <span class="text-purple-300 font-semibold text-sm block">Pesquisa Tecnologia da Aliança [44K]</span>
+                            <span class="text-xs text-purple-400">Sincroniza automaticamente nas 5 contas</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-sm">
+                            <input type="number" id="edit-t-alltech-h" min="0" max="999" class="w-16 bg-police-800 border border-purple-500/50 rounded-lg px-2 py-2 text-white text-center font-bold"><span>h</span>
+                            <input type="number" id="edit-t-alltech-m" min="0" max="59" class="w-16 bg-police-800 border border-purple-500/50 rounded-lg px-2 py-2 text-white text-center font-bold"><span>m</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col-reverse sm:flex-row justify-between gap-2.5 pt-4 border-t border-slate-700">
+                    <button type="button" onclick="backToCategoryPicker()" class="w-full sm:w-auto px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 text-xs sm:text-sm font-medium transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-arrow-left"></i> Outra Opção
+                    </button>
+                    <div class="flex flex-col-reverse sm:flex-row gap-2">
+                        <button type="button" onclick="closeEditModal()" class="w-full sm:w-auto px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-sm font-medium transition">Cancelar</button>
+                        <button type="submit" class="w-full sm:w-auto px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold shadow-lg shadow-blue-600/30 transition">Salvar & Atualizar DB</button>
+                    </div>
                 </div>
             </form>
         </div>
@@ -409,8 +523,11 @@
     <script>
         const STORAGE_KEY = 'police_chief_44k_v2';
         let timersStarted = false;
-        let isEditingModalOpen = false;
         let lastRemoteSyncAt = 0;
+        let pickerCharacterId = null;
+
+        // Estado de pausa granular: { charId: number, section: string } ou null
+        let activeEditScope = null;
 
         // Helper para criar timestamp futuro a partir de horas e minutos
         function futureMs(hours, minutes) {
@@ -424,7 +541,7 @@
             const eightHoursMs = 8 * 3600 * 1000;
 
             return {
-                allianceTechEnd: null, // 00:00:00 conforme informado
+                allianceTechEnd: null,
                 updatedAt: now,
                 characters: [
                     {
@@ -468,7 +585,7 @@
                         power: 5810890,
                         troops: 55000,
                         rallyCap: 210960,
-                        rallyPower: 0, // Não Calculado
+                        rallyPower: 0,
                         isOnline: true,
                         lastOfflineTimestamp: null,
                         energyBase: 21,
@@ -484,11 +601,11 @@
                         buildQueuesTotal: 2,
                         buildQueuesUsed: 2,
                         nextBuildQueueEnd: futureMs(6, 40),
-                        hqBuildEnd: null, // 0h 0m
+                        hqBuildEnd: null,
                         baseTechEnd: futureMs(8, 42),
                         trainGuardEnd: futureMs(4, 30),
                         trainSniperEnd: futureMs(4, 30),
-                        trainBikerEnd: null, // 0h 0m
+                        trainBikerEnd: null,
                         marchTotal: 4,
                         marchUsed: 1,
                         dispatchEndTime: now + eightHoursMs
@@ -626,51 +743,105 @@
             }
         }
 
-        function saveState() {
-            appState.updatedAt = Date.now();
+        // Verifica se um escopo específico está pausado neste exato momento
+        function isScopePaused(charId, sectionName) {
+            if (!activeEditScope) return false;
+            if (sectionName === 'alliance_tech') {
+                return activeEditScope.section === 'alliance_tech';
+            }
+            return activeEditScope.charId === charId && activeEditScope.section === sectionName;
+        }
+
+        // Salva no localStorage e envia atualização cirúrgica para o Firestore
+        function saveState(partialUpdateMeta = null) {
+            const ts = Date.now();
+            appState.updatedAt = ts;
+            appState.atualizadoEm = ts;
             window.appState = appState;
             localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+
             if (window.firebaseStore && typeof window.firebaseStore.salvarEstadoFirestore === 'function') {
                 setSyncBadge('Salvando na DB...', 'text-amber-400', 'bg-amber-400');
-                window.firebaseStore.salvarEstadoFirestore(appState).then(() => {
+                window.firebaseStore.salvarEstadoFirestore(appState, partialUpdateMeta).then(() => {
                     setSyncBadge('DB Sincronizada', 'text-emerald-400', 'bg-emerald-400');
                 });
             }
         }
 
-        // Recebe o estado salvo ou atualizado em tempo real na nuvem
+        // Recebe o estado salvo ou atualizado em tempo real na nuvem sem atropelar a seção que está sendo editada
         window.aplicarEstadoFirestore = function(remoteState, options = {}) {
             if (!remoteState || !Array.isArray(remoteState.characters)) return;
-            if (isEditingModalOpen && !options.force) return;
 
             const remoteTs = remoteState.atualizadoEm || remoteState.updatedAt || 0;
             const localTs = (appState && (appState.atualizadoEm || appState.updatedAt)) || 0;
 
-            // Evita re-renderizar loop idêntico se já processamos exatamente o mesmo timestamp
             if (options.isRealtime && remoteTs && remoteTs === lastRemoteSyncAt) {
                 return;
             }
             if (options.isRealtime && localTs > remoteTs) {
                 return;
             }
-
             if (remoteTs) {
                 lastRemoteSyncAt = remoteTs;
             }
 
-            // Normaliza estrutura caso algum campo esteja ausente no documento remoto
-            const cleanState = {
-                allianceTechEnd: remoteState.allianceTechEnd ?? null,
+            // Se o usuário estiver com uma seção específica aberta, preserva os valores locais daquela seção e atualiza todo o resto em tempo real
+            const preservedAllianceTech = isScopePaused(null, 'alliance_tech') ? appState.allianceTechEnd : (remoteState.allianceTechEnd ?? null);
+
+            const mergedCharacters = remoteState.characters.map((remoteChar, idx) => {
+                const charId = remoteChar.id ?? (idx + 1);
+                const localChar = appState && Array.isArray(appState.characters)
+                    ? appState.characters.find(c => c.id === charId)
+                    : null;
+
+                const baseChar = {
+                    ...remoteChar,
+                    id: charId,
+                    levels: remoteChar.levels || { hq: 1, comm: 1, cmd: 1, tech: 1, guard: 1, sniper: 1, biker: 1 }
+                };
+
+                if (!localChar || !activeEditScope || activeEditScope.charId !== charId) {
+                    return baseChar;
+                }
+
+                // Preserva apenas a seção aberta localmente
+                const sec = activeEditScope.section;
+                if (sec === 'profile') {
+                    Object.assign(baseChar, {
+                        name: localChar.name, rank: localChar.rank, power: localChar.power,
+                        troops: localChar.troops, rallyCap: localChar.rallyCap, rallyPower: localChar.rallyPower
+                    });
+                } else if (sec === 'resources') {
+                    Object.assign(baseChar, {
+                        energyBase: localChar.energyBase, energyMax: localChar.energyMax, energyRateMin: localChar.energyRateMin, energyUpdatedAt: localChar.energyUpdatedAt,
+                        donBase: localChar.donBase, donMax: localChar.donMax, donRateMin: localChar.donRateMin, donUpdatedAt: localChar.donUpdatedAt,
+                        warehouseEnd: localChar.warehouseEnd, marchUsed: localChar.marchUsed, marchTotal: localChar.marchTotal
+                    });
+                } else if (sec === 'buildings') {
+                    Object.assign(baseChar, {
+                        levels: { ...localChar.levels },
+                        buildQueuesUsed: localChar.buildQueuesUsed, buildQueuesTotal: localChar.buildQueuesTotal,
+                        nextBuildQueueEnd: localChar.nextBuildQueueEnd, hqBuildEnd: localChar.hqBuildEnd
+                    });
+                } else if (sec === 'basetech') {
+                    baseChar.baseTechEnd = localChar.baseTechEnd;
+                } else if (sec === 'training') {
+                    Object.assign(baseChar, {
+                        trainGuardEnd: localChar.trainGuardEnd,
+                        trainSniperEnd: localChar.trainSniperEnd,
+                        trainBikerEnd: localChar.trainBikerEnd
+                    });
+                }
+                return baseChar;
+            });
+
+            appState = {
+                allianceTechEnd: preservedAllianceTech,
                 updatedAt: remoteTs || Date.now(),
                 atualizadoEm: remoteTs || Date.now(),
-                characters: remoteState.characters.map((c, idx) => ({
-                    ...c,
-                    id: c.id ?? (idx + 1),
-                    levels: c.levels || { hq: 1, comm: 1, cmd: 1, tech: 1, guard: 1, sniper: 1, biker: 1 }
-                }))
+                characters: mergedCharacters
             };
 
-            appState = cleanState;
             window.appState = appState;
             localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
             renderAll();
@@ -683,12 +854,10 @@
             }
         };
 
-        // Formatação numérica estilo brasileiro (ex: 7.207.261)
         function formatNumber(num) {
             return Number(num || 0).toLocaleString('pt-BR');
         }
 
-        // Formatar milissegundos restantes em HH:MM:SS ou "LIVRE"
         function formatRemaining(endTimestamp, emptyLabel = "LIVRE") {
             if (!endTimestamp) return emptyLabel;
             const diff = endTimestamp - Date.now();
@@ -700,7 +869,6 @@
             return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
         }
 
-        // Calcular energia regenerada automaticamente desde a última atualização
         function getCurrentEnergy(char) {
             if (char.energyBase >= char.energyMax) return char.energyMax;
             const elapsedMins = (Date.now() - char.energyUpdatedAt) / 60000;
@@ -708,7 +876,6 @@
             return Math.min(char.energyMax, char.energyBase + Math.max(0, gained));
         }
 
-        // Calcular doações regeneradas automaticamente desde a última atualização
         function getCurrentDonations(char) {
             if (char.donBase >= char.donMax) return char.donMax;
             const elapsedMins = (Date.now() - char.donUpdatedAt) / 60000;
@@ -733,10 +900,9 @@
             setTimeout(() => {
                 toast.classList.add('opacity-0', 'translate-y-2');
                 setTimeout(() => toast.remove(), 300);
-            }, 3500);
+            }, 3200);
         }
 
-        // Alternar Status Online/Offline (Máximo 3 simultâneos)
         function toggleOnlineStatus(id) {
             const char = appState.characters.find(c => c.id === id);
             if (!char) return;
@@ -756,11 +922,10 @@
                 showToast(`${char.name} (#0${char.id}) entrou em modo OFFLINE.`, 'info');
             }
 
-            saveState();
+            saveState({ charId: id, section: 'status' });
             renderAll();
         }
 
-        // Ativar / Reiniciar Despacho Automático (8h)
         function toggleDispatch(id) {
             const char = appState.characters.find(c => c.id === id);
             if (!char) return;
@@ -773,11 +938,10 @@
                 showToast(`Despacho de 8h iniciado para ${char.name} (#0${char.id})!`, 'success');
             }
 
-            saveState();
+            saveState({ charId: id, section: 'dispatch' });
             renderAll();
         }
 
-        // Atualizar cabeçalho global (Poder Total, Tropas Totais, Sessões Ativas, Rotação)
         function updateHeaderAndSummary() {
             let totalPower = 0;
             let totalTroops = 0;
@@ -803,13 +967,21 @@
                 slotsContainer.innerHTML += `<div class="w-2.5 h-6 sm:h-7 rounded transition-all duration-300 ${active ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-slate-700'}"></div>`;
             }
 
-            // Timer global da aliança
-            const allTechEl = document.getElementById('global-alliance-tech-timer');
-            const allTechStr = formatRemaining(appState.allianceTechEnd, "CONCLUÍDA / LIVRE");
-            allTechEl.textContent = allTechStr;
-            allTechEl.className = `font-tactical text-sm sm:text-base font-bold ${allTechStr === 'CONCLUÍDA / LIVRE' ? 'text-emerald-400' : 'text-purple-300'}`;
+            const alliancePaused = isScopePaused(null, 'alliance_tech');
+            const alliancePausedTag = document.getElementById('alliance-paused-tag');
+            if (alliancePausedTag) {
+                alliancePausedTag.classList.toggle('hidden', !alliancePaused);
+            }
 
-            // Recomendação dinâmica
+            const allTechEl = document.getElementById('global-alliance-tech-timer');
+            if (!alliancePaused) {
+                const allTechStr = formatRemaining(appState.allianceTechEnd, "CONCLUÍDA / LIVRE");
+                allTechEl.textContent = allTechStr;
+                allTechEl.className = `font-tactical text-sm sm:text-base font-bold ${allTechStr === 'CONCLUÍDA / LIVRE' ? 'text-emerald-400' : 'text-purple-300'}`;
+            } else {
+                allTechEl.className = 'font-tactical text-sm sm:text-base font-bold text-amber-400';
+            }
+
             const recEl = document.getElementById('recommendation-text');
             const offlineChars = appState.characters.filter(c => !c.isOnline);
             if (offlineChars.length === 0) {
@@ -846,6 +1018,12 @@
                 const buildQueuesFree = Math.max(0, char.buildQueuesTotal - char.buildQueuesUsed);
                 const marchFree = Math.max(0, char.marchTotal - char.marchUsed);
 
+                const pausedRes = isScopePaused(char.id, 'resources');
+                const pausedBuild = isScopePaused(char.id, 'buildings');
+                const pausedBaseTech = isScopePaused(char.id, 'basetech');
+                const pausedTrain = isScopePaused(char.id, 'training');
+                const pausedAllTech = isScopePaused(null, 'alliance_tech');
+
                 const card = document.createElement('div');
                 card.className = `bg-police-800/95 rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between transition-all duration-300 min-w-0 ${char.isOnline ? 'tactical-card-active' : 'tactical-border opacity-95'}`;
 
@@ -867,8 +1045,8 @@
                             </div>
 
                             <div class="flex items-center gap-1.5 shrink-0">
-                                <!-- Lápis para edição completa -->
-                                <button onclick="openEditModal(${char.id})" title="Editar dados deste personagem" class="w-8 h-8 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 active:scale-95 text-amber-400 border border-amber-500/40 flex items-center justify-center transition">
+                                <!-- Lápis que abre o menu de escolha sem pausar os timers -->
+                                <button onclick="openCategoryPicker(${char.id})" title="Escolher o que alterar neste personagem" class="w-8 h-8 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 active:scale-95 text-amber-400 border border-amber-500/40 flex items-center justify-center transition">
                                     <i class="fa-solid fa-pencil text-xs"></i>
                                 </button>
                                 <!-- Botão Online / Offline -->
@@ -917,7 +1095,7 @@
                         </div>
 
                         <!-- Barras de Energia e Doações -->
-                        <div class="space-y-2.5 text-xs pb-3 border-b border-slate-700/60">
+                        <div class="space-y-2.5 text-xs pb-3 border-b border-slate-700/60 ${pausedRes ? 'ring-1 ring-amber-500/50 rounded-xl p-2 bg-amber-500/5' : ''}">
                             <div>
                                 <div class="flex flex-wrap justify-between gap-1 mb-1">
                                     <span class="text-slate-300 font-medium"><i class="fa-solid fa-bolt text-amber-400 mr-1"></i> Energia: <strong class="text-white">${currEnergy}/${char.energyMax}</strong></span>
@@ -940,9 +1118,12 @@
 
                             <!-- Armazém & Filas de Marcha -->
                             <div class="grid grid-cols-2 gap-2 pt-1">
-                                <div class="bg-police-900/80 px-2.5 py-1.5 rounded-lg border border-slate-800 flex flex-col min-w-0">
-                                    <span class="text-[10px] text-slate-400 truncate">Remessa Armazém:</span>
-                                    <span class="font-tactical font-bold text-xs text-amber-300 truncate" data-timer-wh="${char.id}">
+                                <div class="bg-police-900/80 px-2.5 py-1.5 rounded-lg border ${pausedRes ? 'border-amber-500/50' : 'border-slate-800'} flex flex-col min-w-0">
+                                    <span class="text-[10px] text-slate-400 truncate flex items-center justify-between">
+                                        <span>Remessa Armazém:</span>
+                                        ${pausedRes ? '<span class="text-amber-400 font-bold text-[9px] timer-paused-badge">PAUSADO</span>' : ''}
+                                    </span>
+                                    <span class="font-tactical font-bold text-xs ${pausedRes ? 'text-amber-400' : 'text-amber-300'} truncate" data-timer-wh="${char.id}">
                                         ${formatRemaining(char.warehouseEnd, "PRONTO!")}
                                     </span>
                                 </div>
@@ -957,48 +1138,49 @@
 
                         <!-- Cronômetros de Pesquisas & Treinos -->
                         <div class="py-3 border-b border-slate-700/60 space-y-1.5 text-[11px]">
-                            <div class="text-[10px] font-bold uppercase tracking-wider text-blue-400 mb-1">
-                                <i class="fa-solid fa-microscope mr-1"></i> Pesquisas & Treino de Tropas
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-blue-400 mb-1 flex items-center justify-between">
+                                <span><i class="fa-solid fa-microscope mr-1"></i> Pesquisas & Treino de Tropas</span>
+                                ${(pausedBaseTech || pausedTrain) ? '<span class="text-amber-400 text-[9px] timer-paused-badge"><i class="fa-solid fa-pause"></i> EDIÇÃO ATIVA</span>' : ''}
                             </div>
                             <div class="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 gap-1.5">
-                                <div class="bg-police-900/70 px-2 py-1 rounded flex justify-between items-center gap-1">
+                                <div class="bg-police-900/70 px-2 py-1 rounded border ${pausedBaseTech ? 'border-amber-500/60' : 'border-transparent'} flex justify-between items-center gap-1">
                                     <span class="text-slate-400 truncate">Tec. Base:</span>
-                                    <span class="font-mono font-semibold text-blue-300 shrink-0" data-timer-basetech="${char.id}">${formatRemaining(char.baseTechEnd, "LIVRE")}</span>
+                                    <span class="font-mono font-semibold ${pausedBaseTech ? 'text-amber-400' : 'text-blue-300'} shrink-0" data-timer-basetech="${char.id}">${formatRemaining(char.baseTechEnd, "LIVRE")}</span>
                                 </div>
-                                <div class="bg-purple-950/30 border border-purple-500/20 px-2 py-1 rounded flex justify-between items-center gap-1">
+                                <div class="bg-purple-950/30 border ${pausedAllTech ? 'border-amber-500/60' : 'border-purple-500/20'} px-2 py-1 rounded flex justify-between items-center gap-1">
                                     <span class="text-purple-300 truncate">Tec. Aliança:</span>
-                                    <span class="font-mono font-semibold text-purple-200 shrink-0" data-timer-alltech="true">${formatRemaining(appState.allianceTechEnd, "00:00:00")}</span>
+                                    <span class="font-mono font-semibold ${pausedAllTech ? 'text-amber-400' : 'text-purple-200'} shrink-0" data-timer-alltech="true">${formatRemaining(appState.allianceTechEnd, "00:00:00")}</span>
                                 </div>
-                                <div class="bg-police-900/70 px-2 py-1 rounded flex justify-between items-center gap-1">
+                                <div class="bg-police-900/70 px-2 py-1 rounded border ${pausedTrain ? 'border-amber-500/60' : 'border-transparent'} flex justify-between items-center gap-1">
                                     <span class="text-slate-400 truncate">Treino Guarda:</span>
-                                    <span class="font-mono font-semibold text-slate-200 shrink-0" data-timer-guard="${char.id}">${formatRemaining(char.trainGuardEnd, "LIVRE")}</span>
+                                    <span class="font-mono font-semibold ${pausedTrain ? 'text-amber-400' : 'text-slate-200'} shrink-0" data-timer-guard="${char.id}">${formatRemaining(char.trainGuardEnd, "LIVRE")}</span>
                                 </div>
-                                <div class="bg-police-900/70 px-2 py-1 rounded flex justify-between items-center gap-1">
+                                <div class="bg-police-900/70 px-2 py-1 rounded border ${pausedTrain ? 'border-amber-500/60' : 'border-transparent'} flex justify-between items-center gap-1">
                                     <span class="text-slate-400 truncate">Treino Atirador:</span>
-                                    <span class="font-mono font-semibold text-slate-200 shrink-0" data-timer-sniper="${char.id}">${formatRemaining(char.trainSniperEnd, "LIVRE")}</span>
+                                    <span class="font-mono font-semibold ${pausedTrain ? 'text-amber-400' : 'text-slate-200'} shrink-0" data-timer-sniper="${char.id}">${formatRemaining(char.trainSniperEnd, "LIVRE")}</span>
                                 </div>
-                                <div class="sm:col-span-2 bg-police-900/70 px-2 py-1 rounded flex justify-between items-center gap-1">
+                                <div class="sm:col-span-2 bg-police-900/70 px-2 py-1 rounded border ${pausedTrain ? 'border-amber-500/60' : 'border-transparent'} flex justify-between items-center gap-1">
                                     <span class="text-slate-400 truncate">Treino Motociclistas:</span>
-                                    <span class="font-mono font-semibold text-slate-200 shrink-0" data-timer-biker="${char.id}">${formatRemaining(char.trainBikerEnd, "LIVRE")}</span>
+                                    <span class="font-mono font-semibold ${pausedTrain ? 'text-amber-400' : 'text-slate-200'} shrink-0" data-timer-biker="${char.id}">${formatRemaining(char.trainBikerEnd, "LIVRE")}</span>
                                 </div>
                             </div>
                         </div>
                     </div>
 
                     <!-- Construções: Filas, Tempo Gabinete e Níveis dos 7 Setores -->
-                    <div class="pt-3 min-w-0">
+                    <div class="pt-3 min-w-0 ${pausedBuild ? 'ring-1 ring-amber-500/50 rounded-xl p-2 bg-amber-500/5 mt-2' : ''}">
                         <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] mb-2">
                             <span class="font-bold uppercase tracking-wider text-amber-400">
                                 <i class="fa-solid fa-hammer mr-1"></i> Obras (${char.buildQueuesUsed}/${char.buildQueuesTotal} Uso • ${buildQueuesFree} Livre)
                             </span>
                             <span class="text-slate-300 font-mono text-[10px]">
-                                Próx. Fila: <strong class="text-amber-300" data-timer-nextbuild="${char.id}">${formatRemaining(char.nextBuildQueueEnd, "LIVRE")}</strong>
+                                Próx. Fila: <strong class="${pausedBuild ? 'text-amber-400' : 'text-amber-300'}" data-timer-nextbuild="${char.id}">${formatRemaining(char.nextBuildQueueEnd, "LIVRE")}</strong>
                             </span>
                         </div>
 
-                        <div class="bg-amber-500/10 border border-amber-500/25 rounded-lg px-2.5 py-1.5 mb-2 flex justify-between items-center gap-2 text-xs">
+                        <div class="bg-amber-500/10 border ${pausedBuild ? 'border-amber-400' : 'border-amber-500/25'} rounded-lg px-2.5 py-1.5 mb-2 flex justify-between items-center gap-2 text-xs">
                             <span class="text-amber-200 font-medium truncate">Construção Gabinete Chefe:</span>
-                            <span class="font-mono font-bold text-amber-300 shrink-0" data-timer-hqbuild="${char.id}">${formatRemaining(char.hqBuildEnd, "00:00:00")}</span>
+                            <span class="font-mono font-bold ${pausedBuild ? 'text-amber-400' : 'text-amber-300'} shrink-0" data-timer-hqbuild="${char.id}">${formatRemaining(char.hqBuildEnd, "00:00:00")}</span>
                         </div>
 
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-1 text-center text-[10px]">
@@ -1038,36 +1220,58 @@
             });
         }
 
-        // Atualização de todos os cronômetros a cada 1 segundo
+        // Atualização de todos os cronômetros a cada 1 segundo, pulando APENAS o que estiver pausado em edição
         function tickTimers() {
-            const allTechStr = formatRemaining(appState.allianceTechEnd, "CONCLUÍDA / LIVRE");
-            const globalAllEl = document.getElementById('global-alliance-tech-timer');
-            if (globalAllEl) globalAllEl.textContent = allTechStr;
+            if (!isScopePaused(null, 'alliance_tech')) {
+                const allTechStr = formatRemaining(appState.allianceTechEnd, "CONCLUÍDA / LIVRE");
+                const globalAllEl = document.getElementById('global-alliance-tech-timer');
+                if (globalAllEl) globalAllEl.textContent = allTechStr;
 
-            document.querySelectorAll('[data-timer-alltech]').forEach(el => {
-                el.textContent = formatRemaining(appState.allianceTechEnd, "00:00:00");
-            });
+                document.querySelectorAll('[data-timer-alltech]').forEach(el => {
+                    el.textContent = formatRemaining(appState.allianceTechEnd, "00:00:00");
+                });
+            }
 
             appState.characters.forEach(c => {
-                const map = [
-                    { sel: `[data-timer-dispatch="${c.id}"]`, end: c.dispatchEndTime, empty: 'INATIVO' },
-                    { sel: `[data-timer-wh="${c.id}"]`, end: c.warehouseEnd, empty: 'PRONTO!' },
-                    { sel: `[data-timer-basetech="${c.id}"]`, end: c.baseTechEnd, empty: 'LIVRE' },
-                    { sel: `[data-timer-guard="${c.id}"]`, end: c.trainGuardEnd, empty: 'LIVRE' },
-                    { sel: `[data-timer-sniper="${c.id}"]`, end: c.trainSniperEnd, empty: 'LIVRE' },
-                    { sel: `[data-timer-biker="${c.id}"]`, end: c.trainBikerEnd, empty: 'LIVRE' },
-                    { sel: `[data-timer-nextbuild="${c.id}"]`, end: c.nextBuildQueueEnd, empty: 'LIVRE' },
-                    { sel: `[data-timer-hqbuild="${c.id}"]`, end: c.hqBuildEnd, empty: '00:00:00' }
-                ];
+                // Despacho nunca é pausado pelo lápis
+                const dispEl = document.querySelector(`[data-timer-dispatch="${c.id}"]`);
+                if (dispEl) dispEl.textContent = formatRemaining(c.dispatchEndTime, 'INATIVO');
 
-                map.forEach(item => {
-                    const el = document.querySelector(item.sel);
-                    if (el) el.textContent = formatRemaining(item.end, item.empty);
-                });
+                // Armazém (pausado apenas se editar 'resources' deste char)
+                if (!isScopePaused(c.id, 'resources')) {
+                    const whEl = document.querySelector(`[data-timer-wh="${c.id}"]`);
+                    if (whEl) whEl.textContent = formatRemaining(c.warehouseEnd, 'PRONTO!');
+                }
+
+                // Tec. Base (pausado apenas se editar 'basetech' deste char)
+                if (!isScopePaused(c.id, 'basetech')) {
+                    const btEl = document.querySelector(`[data-timer-basetech="${c.id}"]`);
+                    if (btEl) btEl.textContent = formatRemaining(c.baseTechEnd, 'LIVRE');
+                }
+
+                // Treinos (pausados apenas se editar 'training' deste char)
+                if (!isScopePaused(c.id, 'training')) {
+                    const gEl = document.querySelector(`[data-timer-guard="${c.id}"]`);
+                    if (gEl) gEl.textContent = formatRemaining(c.trainGuardEnd, 'LIVRE');
+
+                    const sEl = document.querySelector(`[data-timer-sniper="${c.id}"]`);
+                    if (sEl) sEl.textContent = formatRemaining(c.trainSniperEnd, 'LIVRE');
+
+                    const bEl = document.querySelector(`[data-timer-biker="${c.id}"]`);
+                    if (bEl) bEl.textContent = formatRemaining(c.trainBikerEnd, 'LIVRE');
+                }
+
+                // Obras (pausadas apenas se editar 'buildings' deste char)
+                if (!isScopePaused(c.id, 'buildings')) {
+                    const nbEl = document.querySelector(`[data-timer-nextbuild="${c.id}"]`);
+                    if (nbEl) nbEl.textContent = formatRemaining(c.nextBuildQueueEnd, 'LIVRE');
+
+                    const hqEl = document.querySelector(`[data-timer-hqbuild="${c.id}"]`);
+                    if (hqEl) hqEl.textContent = formatRemaining(c.hqBuildEnd, '00:00:00');
+                }
             });
         }
 
-        // Extrair horas e minutos restantes de um timestamp para preencher o formulário
         function getHoursMinsFromEnd(endTimestamp) {
             if (!endTimestamp || endTimestamp <= Date.now()) return { h: 0, m: 0 };
             const totalMins = Math.ceil((endTimestamp - Date.now()) / 60000);
@@ -1077,89 +1281,137 @@
             };
         }
 
-        // Abrir Modal de Edição
-        function openEditModal(id, focusAlliance = false) {
-            const char = appState.characters.find(c => c.id === id);
+        // Passo 1: Abre o menu de opções do personagem (SEM pausar nenhum timer)
+        function openCategoryPicker(charId) {
+            const char = appState.characters.find(c => c.id === charId);
+            if (!char) return;
+            pickerCharacterId = charId;
+            document.getElementById('picker-char-name').textContent = `${char.name} (#0${char.id})`;
+            const modal = document.getElementById('category-picker-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCategoryPicker() {
+            const modal = document.getElementById('category-picker-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function selectCategoryToEdit(section) {
+            const charId = pickerCharacterId || 1;
+            closeCategoryPicker();
+            openSectionEditor(charId, section);
+        }
+
+        function backToCategoryPicker() {
+            const charId = activeEditScope ? activeEditScope.charId : 1;
+            closeEditModal();
+            openCategoryPicker(charId);
+        }
+
+        // Passo 2: Abre a seção escolhida e pausa APENAS os timers daquela seção
+        function openSectionEditor(charId, section) {
+            const char = appState.characters.find(c => c.id === charId);
             if (!char) return;
 
-            isEditingModalOpen = true;
+            activeEditScope = { charId, section };
             document.getElementById('edit-id').value = char.id;
-            document.getElementById('modal-char-title').textContent = `${char.name} (#0${char.id})`;
-            document.getElementById('edit-name').value = char.name;
-            document.getElementById('edit-rank').value = char.rank;
-            document.getElementById('edit-power').value = char.power;
-            document.getElementById('edit-troops').value = char.troops;
-            document.getElementById('edit-rally-cap').value = char.rallyCap;
-            document.getElementById('edit-rally-power').value = char.rallyPower;
+            document.getElementById('edit-section').value = section;
 
-            document.getElementById('edit-energy-curr').value = getCurrentEnergy(char);
-            document.getElementById('edit-energy-max').value = char.energyMax;
-            document.getElementById('edit-energy-rate').value = char.energyRateMin;
+            const sectionTitles = {
+                profile: { title: 'Perfil & Poder', pause: 'Sem pausa de timers' },
+                resources: { title: 'Energia, Armazém & Doações', pause: 'Armazém, Energia & Doações pausados' },
+                buildings: { title: 'Construções & Filas', pause: 'Timers de Obra pausados' },
+                basetech: { title: 'Pesquisa Tec. Base', pause: 'Timer Tec. Base pausado' },
+                training: { title: 'Treino de Tropas', pause: 'Timers de Treino pausados' },
+                alliance_tech: { title: 'Pesquisa Tec. Aliança', pause: 'Timer Tec. Aliança pausado' }
+            };
 
-            const wh = getHoursMinsFromEnd(char.warehouseEnd);
-            document.getElementById('edit-wh-h').value = wh.h;
-            document.getElementById('edit-wh-m').value = wh.m;
+            const meta = sectionTitles[section] || { title: 'Editar', pause: 'Seção pausada' };
+            document.getElementById('modal-section-title').textContent = meta.title;
+            document.getElementById('modal-char-title').textContent = section === 'alliance_tech' ? '[44K] Global' : `${char.name} (#0${char.id})`;
+            document.getElementById('modal-pause-indicator').textContent = meta.pause;
 
-            document.getElementById('edit-don-curr').value = getCurrentDonations(char);
-            document.getElementById('edit-don-max').value = char.donMax;
-            document.getElementById('edit-don-rate').value = char.donRateMin;
+            // Esconde todas as caixas e mostra apenas a escolhida
+            document.querySelectorAll('.edit-section-box').forEach(el => el.classList.add('hidden'));
+            const activeBox = document.getElementById(`section-box-${section}`);
+            if (activeBox) activeBox.classList.remove('hidden');
 
-            document.getElementById('edit-march-curr').value = char.marchUsed;
-            document.getElementById('edit-march-max').value = char.marchTotal;
+            // Preenche apenas os campos da seção escolhida
+            if (section === 'profile') {
+                document.getElementById('edit-name').value = char.name;
+                document.getElementById('edit-rank').value = char.rank;
+                document.getElementById('edit-power').value = char.power;
+                document.getElementById('edit-troops').value = char.troops;
+                document.getElementById('edit-rally-cap').value = char.rallyCap;
+                document.getElementById('edit-rally-power').value = char.rallyPower;
+            } else if (section === 'resources') {
+                document.getElementById('edit-energy-curr').value = getCurrentEnergy(char);
+                document.getElementById('edit-energy-max').value = char.energyMax;
+                document.getElementById('edit-energy-rate').value = char.energyRateMin;
 
-            document.getElementById('edit-lvl-hq').value = char.levels.hq;
-            document.getElementById('edit-lvl-comm').value = char.levels.comm;
-            document.getElementById('edit-lvl-cmd').value = char.levels.cmd;
-            document.getElementById('edit-lvl-tech').value = char.levels.tech;
-            document.getElementById('edit-lvl-guard').value = char.levels.guard;
-            document.getElementById('edit-lvl-sniper').value = char.levels.sniper;
-            document.getElementById('edit-lvl-biker').value = char.levels.biker;
+                const wh = getHoursMinsFromEnd(char.warehouseEnd);
+                document.getElementById('edit-wh-h').value = wh.h;
+                document.getElementById('edit-wh-m').value = wh.m;
 
-            document.getElementById('edit-build-used').value = char.buildQueuesUsed;
-            document.getElementById('edit-build-total').value = char.buildQueuesTotal;
+                document.getElementById('edit-don-curr').value = getCurrentDonations(char);
+                document.getElementById('edit-don-max').value = char.donMax;
+                document.getElementById('edit-don-rate').value = char.donRateMin;
 
-            const nb = getHoursMinsFromEnd(char.nextBuildQueueEnd);
-            document.getElementById('edit-t-nextbuild-h').value = nb.h;
-            document.getElementById('edit-t-nextbuild-m').value = nb.m;
+                document.getElementById('edit-march-curr').value = char.marchUsed;
+                document.getElementById('edit-march-max').value = char.marchTotal;
+            } else if (section === 'buildings') {
+                document.getElementById('edit-lvl-hq').value = char.levels.hq;
+                document.getElementById('edit-lvl-comm').value = char.levels.comm;
+                document.getElementById('edit-lvl-cmd').value = char.levels.cmd;
+                document.getElementById('edit-lvl-tech').value = char.levels.tech;
+                document.getElementById('edit-lvl-guard').value = char.levels.guard;
+                document.getElementById('edit-lvl-sniper').value = char.levels.sniper;
+                document.getElementById('edit-lvl-biker').value = char.levels.biker;
 
-            const hqb = getHoursMinsFromEnd(char.hqBuildEnd);
-            document.getElementById('edit-t-hq-h').value = hqb.h;
-            document.getElementById('edit-t-hq-m').value = hqb.m;
+                document.getElementById('edit-build-used').value = char.buildQueuesUsed;
+                document.getElementById('edit-build-total').value = char.buildQueuesTotal;
 
-            const bt = getHoursMinsFromEnd(char.baseTechEnd);
-            document.getElementById('edit-t-basetech-h').value = bt.h;
-            document.getElementById('edit-t-basetech-m').value = bt.m;
+                const nb = getHoursMinsFromEnd(char.nextBuildQueueEnd);
+                document.getElementById('edit-t-nextbuild-h').value = nb.h;
+                document.getElementById('edit-t-nextbuild-m').value = nb.m;
 
-            const at = getHoursMinsFromEnd(appState.allianceTechEnd);
-            document.getElementById('edit-t-alltech-h').value = at.h;
-            document.getElementById('edit-t-alltech-m').value = at.m;
+                const hqb = getHoursMinsFromEnd(char.hqBuildEnd);
+                document.getElementById('edit-t-hq-h').value = hqb.h;
+                document.getElementById('edit-t-hq-m').value = hqb.m;
+            } else if (section === 'basetech') {
+                const bt = getHoursMinsFromEnd(char.baseTechEnd);
+                document.getElementById('edit-t-basetech-h').value = bt.h;
+                document.getElementById('edit-t-basetech-m').value = bt.m;
+            } else if (section === 'training') {
+                const tg = getHoursMinsFromEnd(char.trainGuardEnd);
+                document.getElementById('edit-t-guard-h').value = tg.h;
+                document.getElementById('edit-t-guard-m').value = tg.m;
 
-            const tg = getHoursMinsFromEnd(char.trainGuardEnd);
-            document.getElementById('edit-t-guard-h').value = tg.h;
-            document.getElementById('edit-t-guard-m').value = tg.m;
+                const ts = getHoursMinsFromEnd(char.trainSniperEnd);
+                document.getElementById('edit-t-sniper-h').value = ts.h;
+                document.getElementById('edit-t-sniper-m').value = ts.m;
 
-            const ts = getHoursMinsFromEnd(char.trainSniperEnd);
-            document.getElementById('edit-t-sniper-h').value = ts.h;
-            document.getElementById('edit-t-sniper-m').value = ts.m;
-
-            const tb = getHoursMinsFromEnd(char.trainBikerEnd);
-            document.getElementById('edit-t-biker-h').value = tb.h;
-            document.getElementById('edit-t-biker-m').value = tb.m;
+                const tb = getHoursMinsFromEnd(char.trainBikerEnd);
+                document.getElementById('edit-t-biker-h').value = tb.h;
+                document.getElementById('edit-t-biker-m').value = tb.m;
+            } else if (section === 'alliance_tech') {
+                const at = getHoursMinsFromEnd(appState.allianceTechEnd);
+                document.getElementById('edit-t-alltech-h').value = at.h;
+                document.getElementById('edit-t-alltech-m').value = at.m;
+            }
 
             const modal = document.getElementById('edit-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
 
-            if (focusAlliance) {
-                setTimeout(() => {
-                    document.getElementById('edit-t-alltech-h').focus();
-                    document.getElementById('edit-t-alltech-h').select();
-                }, 100);
-            }
+            // Atualiza visual dos cards para destacar apenas a seção pausada
+            renderAll();
         }
 
         function closeEditModal() {
-            isEditingModalOpen = false;
+            activeEditScope = null;
             const modal = document.getElementById('edit-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
@@ -1172,63 +1424,73 @@
             return futureMs(h, m);
         }
 
-        function saveCharacterData(e) {
+        // Passo 3: Salva APENAS a seção editada no estado e no Firestore, mantendo todos os outros timers intactos
+        function saveSectionData(e) {
             e.preventDefault();
             const id = parseInt(document.getElementById('edit-id').value);
+            const section = document.getElementById('edit-section').value;
             const char = appState.characters.find(c => c.id === id);
-            if (!char) return;
+            if (!char && section !== 'alliance_tech') return;
 
             const now = Date.now();
+            let toastMsg = 'Atualizado com sucesso!';
 
-            char.name = document.getElementById('edit-name').value.trim() || char.name;
-            char.rank = document.getElementById('edit-rank').value.trim() || char.rank;
-            char.power = parseInt(document.getElementById('edit-power').value) || 0;
-            char.troops = parseInt(document.getElementById('edit-troops').value) || 0;
-            char.rallyCap = parseInt(document.getElementById('edit-rally-cap').value) || 0;
-            char.rallyPower = parseInt(document.getElementById('edit-rally-power').value) || 0;
+            if (section === 'profile') {
+                char.name = document.getElementById('edit-name').value.trim() || char.name;
+                char.rank = document.getElementById('edit-rank').value.trim() || char.rank;
+                char.power = parseInt(document.getElementById('edit-power').value) || 0;
+                char.troops = parseInt(document.getElementById('edit-troops').value) || 0;
+                char.rallyCap = parseInt(document.getElementById('edit-rally-cap').value) || 0;
+                char.rallyPower = parseInt(document.getElementById('edit-rally-power').value) || 0;
+                toastMsg = `Perfil e Poder de ${char.name} (#0${char.id}) atualizados!`;
+            } else if (section === 'resources') {
+                char.energyBase = parseInt(document.getElementById('edit-energy-curr').value) || 0;
+                char.energyMax = parseInt(document.getElementById('edit-energy-max').value) || 200;
+                char.energyRateMin = parseInt(document.getElementById('edit-energy-rate').value) || 15;
+                char.energyUpdatedAt = now;
 
-            char.energyBase = parseInt(document.getElementById('edit-energy-curr').value) || 0;
-            char.energyMax = parseInt(document.getElementById('edit-energy-max').value) || 200;
-            char.energyRateMin = parseInt(document.getElementById('edit-energy-rate').value) || 15;
-            char.energyUpdatedAt = now;
+                char.warehouseEnd = readFutureFromInputs('edit-wh-h', 'edit-wh-m');
 
-            char.warehouseEnd = readFutureFromInputs('edit-wh-h', 'edit-wh-m');
+                char.donBase = parseInt(document.getElementById('edit-don-curr').value) || 0;
+                char.donMax = parseInt(document.getElementById('edit-don-max').value) || 25;
+                char.donRateMin = parseInt(document.getElementById('edit-don-rate').value) || 10;
+                char.donUpdatedAt = now;
 
-            char.donBase = parseInt(document.getElementById('edit-don-curr').value) || 0;
-            char.donMax = parseInt(document.getElementById('edit-don-max').value) || 25;
-            char.donRateMin = parseInt(document.getElementById('edit-don-rate').value) || 10;
-            char.donUpdatedAt = now;
+                char.marchUsed = parseInt(document.getElementById('edit-march-curr').value) || 0;
+                char.marchTotal = parseInt(document.getElementById('edit-march-max').value) || 1;
+                toastMsg = `Energia, Armazém e Doações de ${char.name} (#0${char.id}) atualizados!`;
+            } else if (section === 'buildings') {
+                char.levels = {
+                    hq: parseInt(document.getElementById('edit-lvl-hq').value) || 1,
+                    comm: parseInt(document.getElementById('edit-lvl-comm').value) || 1,
+                    cmd: parseInt(document.getElementById('edit-lvl-cmd').value) || 1,
+                    tech: parseInt(document.getElementById('edit-lvl-tech').value) || 1,
+                    guard: parseInt(document.getElementById('edit-lvl-guard').value) || 1,
+                    sniper: parseInt(document.getElementById('edit-lvl-sniper').value) || 1,
+                    biker: parseInt(document.getElementById('edit-lvl-biker').value) || 1
+                };
+                char.buildQueuesUsed = parseInt(document.getElementById('edit-build-used').value) || 0;
+                char.buildQueuesTotal = parseInt(document.getElementById('edit-build-total').value) || 2;
+                char.nextBuildQueueEnd = readFutureFromInputs('edit-t-nextbuild-h', 'edit-t-nextbuild-m');
+                char.hqBuildEnd = readFutureFromInputs('edit-t-hq-h', 'edit-t-hq-m');
+                toastMsg = `Construções e Níveis de ${char.name} (#0${char.id}) atualizados!`;
+            } else if (section === 'basetech') {
+                char.baseTechEnd = readFutureFromInputs('edit-t-basetech-h', 'edit-t-basetech-m');
+                toastMsg = `Pesquisa Tec. Base de ${char.name} (#0${char.id}) atualizada!`;
+            } else if (section === 'training') {
+                char.trainGuardEnd = readFutureFromInputs('edit-t-guard-h', 'edit-t-guard-m');
+                char.trainSniperEnd = readFutureFromInputs('edit-t-sniper-h', 'edit-t-sniper-m');
+                char.trainBikerEnd = readFutureFromInputs('edit-t-biker-h', 'edit-t-biker-m');
+                toastMsg = `Treinos de Tropas de ${char.name} (#0${char.id}) atualizados!`;
+            } else if (section === 'alliance_tech') {
+                appState.allianceTechEnd = readFutureFromInputs('edit-t-alltech-h', 'edit-t-alltech-m');
+                toastMsg = `Pesquisa da Aliança [44K] sincronizada nas 5 contas!`;
+            }
 
-            char.marchUsed = parseInt(document.getElementById('edit-march-curr').value) || 0;
-            char.marchTotal = parseInt(document.getElementById('edit-march-max').value) || 1;
-
-            char.levels = {
-                hq: parseInt(document.getElementById('edit-lvl-hq').value) || 1,
-                comm: parseInt(document.getElementById('edit-lvl-comm').value) || 1,
-                cmd: parseInt(document.getElementById('edit-lvl-cmd').value) || 1,
-                tech: parseInt(document.getElementById('edit-lvl-tech').value) || 1,
-                guard: parseInt(document.getElementById('edit-lvl-guard').value) || 1,
-                sniper: parseInt(document.getElementById('edit-lvl-sniper').value) || 1,
-                biker: parseInt(document.getElementById('edit-lvl-biker').value) || 1
-            };
-
-            char.buildQueuesUsed = parseInt(document.getElementById('edit-build-used').value) || 0;
-            char.buildQueuesTotal = parseInt(document.getElementById('edit-build-total').value) || 2;
-
-            char.nextBuildQueueEnd = readFutureFromInputs('edit-t-nextbuild-h', 'edit-t-nextbuild-m');
-            char.hqBuildEnd = readFutureFromInputs('edit-t-hq-h', 'edit-t-hq-m');
-            char.baseTechEnd = readFutureFromInputs('edit-t-basetech-h', 'edit-t-basetech-m');
-            char.trainGuardEnd = readFutureFromInputs('edit-t-guard-h', 'edit-t-guard-m');
-            char.trainSniperEnd = readFutureFromInputs('edit-t-sniper-h', 'edit-t-sniper-m');
-            char.trainBikerEnd = readFutureFromInputs('edit-t-biker-h', 'edit-t-biker-m');
-
-            // Atualiza a Pesquisa da Aliança globalmente para todos os 5 personagens
-            appState.allianceTechEnd = readFutureFromInputs('edit-t-alltech-h', 'edit-t-alltech-m');
-
-            saveState();
+            activeEditScope = null;
+            saveState({ charId: id, section });
             closeEditModal();
-            renderAll();
-            showToast(`Dados de ${char.name} (#0${char.id}) e Pesquisa da Aliança atualizados!`, 'success');
+            showToast(toastMsg, 'success');
         }
 
         function openResetConfirm() {
@@ -1244,8 +1506,9 @@
         }
 
         function confirmResetData() {
+            activeEditScope = null;
             appState = buildInitialState();
-            saveState();
+            saveState({ section: 'reset_all' });
             closeResetConfirm();
             renderAll();
             showToast('Dados iniciais restaurados com sucesso.', 'info');
@@ -1265,6 +1528,7 @@
             doc,
             getDoc,
             setDoc,
+            updateDoc,
             onSnapshot
         } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
 
@@ -1285,14 +1549,26 @@
 
         let isFirstSnapshot = true;
 
-        async function salvarEstadoFirestore(estado) {
+        // Salva no Firestore de forma atômica, preservando todos os demais campos intactos
+        async function salvarEstadoFirestore(estado, meta = null) {
             try {
                 const ts = Date.now();
-                await setDoc(centralDocRef, {
-                    ...estado,
+                const payload = {
+                    allianceTechEnd: estado.allianceTechEnd ?? null,
+                    characters: estado.characters,
                     updatedAt: ts,
                     atualizadoEm: ts
-                }, { merge: true });
+                };
+
+                if (meta && meta.section) {
+                    payload.ultimaAlteracao = {
+                        charId: meta.charId || null,
+                        section: meta.section,
+                        em: ts
+                    };
+                }
+
+                await setDoc(centralDocRef, payload, { merge: true });
             } catch (erro) {
                 console.warn("Falha ao salvar no Firestore (mantido no localStorage):", erro);
             }
@@ -1308,7 +1584,7 @@
                     }
                 } else {
                     const estadoInicial = window.appState || buildInitialState();
-                    await salvarEstadoFirestore(estadoInicial);
+                    await salvarEstadoFirestore(estadoInicial, { section: 'init' });
                 }
             } catch (erro) {
                 console.warn("Firestore indisponível no momento, usando estado local:", erro);
