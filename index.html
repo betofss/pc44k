@@ -390,6 +390,7 @@
 
     <script>
         const STORAGE_KEY = 'police_chief_44k_v2';
+        let timersStarted = false;
 
         // Helper para criar timestamp futuro a partir de horas e minutos
         function futureMs(hours, minutes) {
@@ -586,15 +587,30 @@
                 }
             } else {
                 appState = buildInitialState();
-                saveState();
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
             }
             renderAll();
-            setInterval(tickTimers, 1000);
+            if (!timersStarted) {
+                timersStarted = true;
+                setInterval(tickTimers, 1000);
+            }
         }
 
         function saveState() {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            if (window.firebaseStore && typeof window.firebaseStore.salvarEstadoFirestore === 'function') {
+                window.firebaseStore.salvarEstadoFirestore(appState);
+            }
         }
+
+        // Recebe o estado salvo na nuvem ao abrir/sincronizar
+        window.aplicarEstadoFirestore = function(remoteState) {
+            if (!remoteState || !Array.isArray(remoteState.characters)) return;
+            appState = remoteState;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            renderAll();
+            showToast('Dados sincronizados com o Firebase Firestore.', 'success');
+        };
 
         // Formatação numérica estilo brasileiro (ex: 7.207.261)
         function formatNumber(num) {
@@ -953,7 +969,6 @@
 
         // Atualização de todos os cronômetros a cada 1 segundo
         function tickTimers() {
-            // Atualiza timer global da aliança
             const allTechStr = formatRemaining(appState.allianceTechEnd, "CONCLUÍDA / LIVRE");
             const globalAllEl = document.getElementById('global-alliance-tech-timer');
             if (globalAllEl) globalAllEl.textContent = allTechStr;
@@ -1163,6 +1178,72 @@
         }
 
         window.onload = init;
+    </script>
+
+    <!-- =====================================================================
+         INTEGRAÇÃO COM FIREBASE CLOUD FIRESTORE (PROJETO: pc44kbr)
+         ===================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-analytics.js";
+        import {
+            getFirestore,
+            doc,
+            getDoc,
+            setDoc
+        } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBpR9C2hnEBX7h-0YL2Tm4anu6BcDkBhRQ",
+            authDomain: "pc44kbr.firebaseapp.com",
+            projectId: "pc44kbr",
+            storageBucket: "pc44kbr.firebasestorage.app",
+            messagingSenderId: "590905494581",
+            appId: "1:590905494581:web:163e3eb756990d351ff57c",
+            measurementId: "G-N3MFQBDH51"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const analytics = getAnalytics(app);
+        const db = getFirestore(app);
+        const centralDocRef = doc(db, "policeChief44k", "estadoCentral");
+
+        async function salvarEstadoFirestore(estado) {
+            try {
+                await setDoc(centralDocRef, {
+                    ...estado,
+                    atualizadoEm: Date.now()
+                }, { merge: true });
+            } catch (erro) {
+                console.warn("Falha ao salvar no Firestore (mantido no localStorage):", erro);
+            }
+        }
+
+        async function carregarEstadoFirestore() {
+            try {
+                const snap = await getDoc(centralDocRef);
+                if (snap.exists()) {
+                    const dados = snap.data();
+                    if (Array.isArray(dados.characters) && typeof window.aplicarEstadoFirestore === "function") {
+                        window.aplicarEstadoFirestore(dados);
+                    }
+                } else if (window.appState) {
+                    await salvarEstadoFirestore(window.appState);
+                }
+            } catch (erro) {
+                console.warn("Firestore indisponível no momento, usando estado local:", erro);
+            }
+        }
+
+        window.firebaseStore = {
+            app,
+            analytics,
+            db,
+            salvarEstadoFirestore,
+            carregarEstadoFirestore
+        };
+
+        carregarEstadoFirestore();
     </script>
 </body>
 </html>
