@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Police Chief - Central de Comando [44K]</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        tactical: ['"Chakra Petch"', 'sans-serif'],
+                    },
+                    colors: {
+                        police: {
+                            950: '#050811',
+                            900: '#0a0f1c',
+                            800: '#11192c',
+                            700: '#1b2642',
+                            accent: '#3b82f6',
+                            gold: '#f59e0b',
+                            danger: '#ef4444',
+                            success: '#10b981'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #060a13;
+            background-image: radial-gradient(circle at 50% 0%, #15223f 0%, #060a13 75%);
+            color: #e2e8f0;
+        }
+        .tactical-border {
+            border: 1px solid rgba(59, 130, 246, 0.25);
+            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.65), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+        }
+        .tactical-card-active {
+            border: 1px solid rgba(16, 185, 129, 0.55);
+            box-shadow: 0 0 18px rgba(16, 185, 129, 0.14);
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0a0f1c; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3b82f6; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-blue-500 selection:text-white">
+
+    <!-- Notificação Flutuante -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Cabeçalho Tático -->
+    <header class="bg-police-900/95 backdrop-blur-md border-b border-blue-900/40 sticky top-0 z-40">
+        <div class="max-w-[1440px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+            <!-- Identidade -->
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-950 flex items-center justify-center border border-blue-400/40 shadow-lg">
+                    <i class="fa-solid fa-shield-halved text-xl text-amber-400"></i>
+                </div>
+                <div>
+                    <h1 class="font-tactical text-xl md:text-2xl font-bold tracking-wider text-white uppercase flex items-center gap-2">
+                        Police Chief <span class="text-xs bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded font-bold">[44K] ESQUADRÃO</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">Central de Comando Multi-Contas • Tempo Real</p>
+                </div>
+            </div>
+
+            <!-- Totais Consolidados (Poder Total & Tropas Totais) -->
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="bg-police-800/90 border border-blue-500/30 px-4 py-2 rounded-xl flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center">
+                        <i class="fa-solid fa-bolt-lightning"></i>
+                    </div>
+                    <div>
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Poder Total (5 Contas)</div>
+                        <div class="font-tactical text-base md:text-lg font-bold text-blue-300" id="global-total-power">0</div>
+                    </div>
+                </div>
+
+                <div class="bg-police-800/90 border border-emerald-500/30 px-4 py-2 rounded-xl flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+                        <i class="fa-solid fa-users-rays"></i>
+                    </div>
+                    <div>
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Tropas Totais</div>
+                        <div class="font-tactical text-base md:text-lg font-bold text-emerald-300" id="global-total-troops">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contador Online (Máx 3) + Reset -->
+            <div class="flex items-center gap-3">
+                <div class="flex items-center gap-3 bg-police-800 px-3.5 py-2 rounded-xl border border-slate-700/70">
+                    <div class="text-right">
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Sessões Ativas</div>
+                        <div class="font-tactical text-base font-bold" id="online-counter-text">
+                            <span class="text-emerald-400">0</span> / 3 Online
+                        </div>
+                    </div>
+                    <div class="flex gap-1.5" id="online-slots-visual">
+                        <div class="w-2.5 h-7 rounded bg-slate-700"></div>
+                        <div class="w-2.5 h-7 rounded bg-slate-700"></div>
+                        <div class="w-2.5 h-7 rounded bg-slate-700"></div>
+                    </div>
+                </div>
+
+                <button onclick="openResetConfirm()" title="Restaurar dados iniciais informados" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 p-2.5 rounded-xl text-sm transition">
+                    <i class="fa-solid fa-rotate-right"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 py-5 space-y-5">
+
+        <!-- Barra de Status Global da Aliança & Rotação -->
+        <div class="bg-gradient-to-r from-police-800 via-police-800 to-indigo-950/70 rounded-xl p-4 tactical-border flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-amber-500/15 text-amber-400 rounded-lg border border-amber-500/30">
+                    <i class="fa-solid fa-crosshairs text-xl"></i>
+                </div>
+                <div>
+                    <h2 class="text-xs font-bold text-amber-400 uppercase tracking-wider">Prioridade de Rotação</h2>
+                    <p class="text-sm text-slate-200" id="recommendation-text">Calculando prioridades...</p>
+                </div>
+            </div>
+
+            <!-- Pesquisa Global da Aliança [44K] -->
+            <div class="flex flex-wrap items-center gap-3 bg-police-950/70 px-4 py-2.5 rounded-xl border border-purple-500/30 w-full lg:w-auto justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-flask-vial text-purple-400"></i>
+                    <div>
+                        <div class="text-[10px] uppercase tracking-wider text-purple-300 font-semibold">Pesquisa Tecnologia Aliança [44K]</div>
+                        <div class="font-tactical text-base font-bold text-white" id="global-alliance-tech-timer">CONCLUÍDA / LIVRE</div>
+                    </div>
+                </div>
+                <button onclick="openEditModal(1, true)" class="text-xs bg-purple-600/25 hover:bg-purple-600/40 text-purple-200 border border-purple-500/40 px-2.5 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-pen"></i> Alterar Aliança
+                </button>
+            </div>
+        </div>
+
+        <!-- Grid dos 5 Personagens -->
+        <div id="characters-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            <!-- Cards gerados via JS -->
+        </div>
+
+    </main>
+
+    <!-- Modal de Confirmação de Reset -->
+    <div id="reset-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-police-800 border border-slate-600 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <h3 class="font-tactical text-lg font-bold text-white mb-2">Restaurar Dados Originais?</h3>
+            <p class="text-sm text-slate-300 mb-5">Isso irá reiniciar todos os 5 personagens para os valores exatos que você informou inicialmente (com despacho ativo de 8h).</p>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeResetConfirm()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-sm text-white">Cancelar</button>
+                <button onclick="confirmResetData()" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-sm font-semibold text-white">Restaurar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Completo de Edição do Personagem -->
+    <div id="edit-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-police-800 border border-blue-500/40 rounded-2xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl my-6 max-h-[92vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-3 mb-4 sticky top-0 bg-police-800 z-10">
+                <h3 class="font-tactical text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-pen-to-square text-amber-400"></i>
+                    Atualizar Agente: <span id="modal-char-title" class="text-blue-400"></span>
+                </h3>
+                <button onclick="closeEditModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-700">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <form id="edit-form" onsubmit="saveCharacterData(event)" class="space-y-5">
+                <input type="hidden" id="edit-id">
+
+                <!-- 1. Dados Gerais & Poder -->
+                <div>
+                    <h4 class="text-xs font-bold text-blue-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                        <i class="fa-solid fa-id-badge"></i> Perfil, Poder & Mobilização
+                    </h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+                        <div class="col-span-2 sm:col-span-1">
+                            <label class="block text-[11px] text-slate-400 mb-1">Nick</label>
+                            <input type="text" id="edit-name" required class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white focus:border-blue-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Rank Aliança</label>
+                            <input type="text" id="edit-rank" required class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white focus:border-blue-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Poder Total</label>
+                            <input type="number" id="edit-power" min="0" required class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white focus:border-blue-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Qtd. Tropas</label>
+                            <input type="number" id="edit-troops" min="0" required class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white focus:border-blue-500 focus:outline-none">
+                        </div>
+                        <div class="col-span-2">
+                            <label class="block text-[11px] text-slate-400 mb-1">Capacidade da Mobilização</label>
+                            <input type="number" id="edit-rally-cap" min="0" required class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white focus:border-blue-500 focus:outline-none">
+                        </div>
+                        <div class="col-span-2">
+                            <label class="block text-[11px] text-slate-400 mb-1">Poder da Mobilização (0 = Não Calculado)</label>
+                            <input type="number" id="edit-rally-power" min="0" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white focus:border-blue-500 focus:outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Energia, Armazém e Doações -->
+                <div class="border-t border-slate-700/70 pt-4">
+                    <h4 class="text-xs font-bold text-emerald-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                        <i class="fa-solid fa-bolt"></i> Energia, Armazém & Doações da Aliança
+                    </h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Energia Atual / Máx</label>
+                            <div class="flex gap-1.5">
+                                <input type="number" id="edit-energy-curr" min="0" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white">
+                                <input type="number" id="edit-energy-max" min="1" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Recarga 1 Energia (min)</label>
+                            <input type="number" id="edit-energy-rate" min="1" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Armazém (Horas : Min)</label>
+                            <div class="flex gap-1.5">
+                                <input type="number" id="edit-wh-h" min="0" max="48" placeholder="H" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white">
+                                <input type="number" id="edit-wh-m" min="0" max="59" placeholder="M" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Doações Disp. / Máx</label>
+                            <div class="flex gap-1.5">
+                                <input type="number" id="edit-don-curr" min="0" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white">
+                                <input type="number" id="edit-don-max" min="1" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Recarga 1 Doação (min)</label>
+                            <input type="number" id="edit-don-rate" min="1" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Filas Marcha (Ocup / Total)</label>
+                            <div class="flex gap-1.5">
+                                <input type="number" id="edit-march-curr" min="0" max="10" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white">
+                                <input type="number" id="edit-march-max" min="1" max="10" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Nível dos 7 Edifícios & Filas de Construção -->
+                <div class="border-t border-slate-700/70 pt-4">
+                    <h4 class="text-xs font-bold text-amber-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                        <i class="fa-solid fa-building"></i> Nível das Construções & Filas de Obra
+                    </h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs mb-3">
+                        <div>
+                            <label class="block text-slate-400 mb-1">Nv. Gabinete</label>
+                            <input type="number" id="edit-lvl-hq" min="1" max="50" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Nv. Comunicações</label>
+                            <input type="number" id="edit-lvl-comm" min="1" max="50" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Nv. C. Comando</label>
+                            <input type="number" id="edit-lvl-cmd" min="1" max="50" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Nv. C. Pesquisas</label>
+                            <input type="number" id="edit-lvl-tech" min="1" max="50" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Nv. Div. Guarda</label>
+                            <input type="number" id="edit-lvl-guard" min="1" max="50" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Nv. Div. Atiradores</label>
+                            <input type="number" id="edit-lvl-sniper" min="1" max="50" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Nv. Div. Motociclistas</label>
+                            <input type="number" id="edit-lvl-biker" min="1" max="50" class="w-full bg-police-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Filas Obra (Uso / Disp)</label>
+                            <div class="flex gap-1">
+                                <input type="number" id="edit-build-used" min="0" max="5" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white">
+                                <input type="number" id="edit-build-total" min="1" max="5" class="w-1/2 bg-police-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Cronômetros Ativos (Construção, Pesquisa Base, Pesquisa Aliança e Treinos) -->
+                <div class="border-t border-slate-700/70 pt-4">
+                    <h4 class="text-xs font-bold text-purple-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                        <i class="fa-solid fa-stopwatch"></i> Cronômetros de Obra, Pesquisa & Treino (Horas : Minutos)
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <!-- Tempo Próx Fila Construção -->
+                        <div class="bg-police-900/70 p-2.5 rounded-lg border border-slate-700/70 flex items-center justify-between gap-2">
+                            <span class="text-slate-300 font-medium">Próx. Fila Construção Livre:</span>
+                            <div class="flex items-center gap-1">
+                                <input type="number" id="edit-t-nextbuild-h" min="0" max="999" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1 text-white text-center"><span>h</span>
+                                <input type="number" id="edit-t-nextbuild-m" min="0" max="59" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1 text-white text-center"><span>m</span>
+                            </div>
+                        </div>
+
+                        <!-- Tempo Construção Gabinete -->
+                        <div class="bg-police-900/70 p-2.5 rounded-lg border border-slate-700/70 flex items-center justify-between gap-2">
+                            <span class="text-slate-300 font-medium">Construção Gabinete Chefe:</span>
+                            <div class="flex items-center gap-1">
+                                <input type="number" id="edit-t-hq-h" min="0" max="999" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1 text-white text-center"><span>h</span>
+                                <input type="number" id="edit-t-hq-m" min="0" max="59" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1 text-white text-center"><span>m</span>
+                            </div>
+                        </div>
+
+                        <!-- Pesquisa Tecnologia Base -->
+                        <div class="bg-police-900/70 p-2.5 rounded-lg border border-slate-700/70 flex items-center justify-between gap-2">
+                            <span class="text-blue-300 font-medium">Pesquisa Tec. da Base:</span>
+                            <div class="flex items-center gap-1">
+                                <input type="number" id="edit-t-basetech-h" min="0" max="999" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1 text-white text-center"><span>h</span>
+                                <input type="number" id="edit-t-basetech-m" min="0" max="59" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1 text-white text-center"><span>m</span>
+                            </div>
+                        </div>
+
+                        <!-- Pesquisa Tecnologia Aliança (Sincronizada) -->
+                        <div id="alliance-tech-field-box" class="bg-purple-950/30 p-2.5 rounded-lg border border-purple-500/40 flex items-center justify-between gap-2">
+                            <div>
+                                <span class="text-purple-300 font-semibold block">Pesquisa Tec. Aliança:</span>
+                                <span class="text-[10px] text-purple-400">Sincroniza nas 5 contas</span>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <input type="number" id="edit-t-alltech-h" min="0" max="999" class="w-14 bg-police-800 border border-purple-500/50 rounded px-2 py-1 text-white text-center"><span>h</span>
+                                <input type="number" id="edit-t-alltech-m" min="0" max="59" class="w-14 bg-police-800 border border-purple-500/50 rounded px-2 py-1 text-white text-center"><span>m</span>
+                            </div>
+                        </div>
+
+                        <!-- Treino Guarda -->
+                        <div class="bg-police-900/70 p-2.5 rounded-lg border border-slate-700/70 flex items-center justify-between gap-2">
+                            <span class="text-slate-300 font-medium">Treino Div. de Guarda:</span>
+                            <div class="flex items-center gap-1">
+                                <input type="number" id="edit-t-guard-h" min="0" max="999" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1 text-white text-center"><span>h</span>
+                                <input type="number" id="edit-t-guard-m" min="0" max="59" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1 text-white text-center"><span>m</span>
+                            </div>
+                        </div>
+
+                        <!-- Treino Atiradores -->
+                        <div class="bg-police-900/70 p-2.5 rounded-lg border border-slate-700/70 flex items-center justify-between gap-2">
+                            <span class="text-slate-300 font-medium">Treino Div. Atiradores:</span>
+                            <div class="flex items-center gap-1">
+                                <input type="number" id="edit-t-sniper-h" min="0" max="999" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1 text-white text-center"><span>h</span>
+                                <input type="number" id="edit-t-sniper-m" min="0" max="59" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1 text-white text-center"><span>m</span>
+                            </div>
+                        </div>
+
+                        <!-- Treino Motociclistas -->
+                        <div class="sm:col-span-2 bg-police-900/70 p-2.5 rounded-lg border border-slate-700/70 flex items-center justify-between gap-2">
+                            <span class="text-slate-300 font-medium">Treino Div. de Motociclistas:</span>
+                            <div class="flex items-center gap-1">
+                                <input type="number" id="edit-t-biker-h" min="0" max="999" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1 text-white text-center"><span>h</span>
+                                <input type="number" id="edit-t-biker-m" min="0" max="59" class="w-14 bg-police-800 border border-slate-600 rounded px-2 py-1 text-white text-center"><span>m</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-4 border-t border-slate-700">
+                    <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-sm font-medium transition">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold shadow-lg shadow-blue-600/30 transition">Salvar & Atualizar Timers</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'police_chief_44k_v2';
+
+        // Helper para criar timestamp futuro a partir de horas e minutos
+        function futureMs(hours, minutes) {
+            const totalMs = ((hours * 60) + minutes) * 60 * 1000;
+            return totalMs > 0 ? Date.now() + totalMs : null;
+        }
+
+        // Dados exatos fornecidos para os 5 personagens
+        function buildInitialState() {
+            const now = Date.now();
+            const eightHoursMs = 8 * 3600 * 1000;
+
+            return {
+                allianceTechEnd: null, // 00:00:00 conforme informado
+                characters: [
+                    {
+                        id: 1,
+                        name: "Soares",
+                        alliance: "[44K]",
+                        rank: "R5",
+                        power: 7207261,
+                        troops: 52803,
+                        rallyCap: 240960,
+                        rallyPower: 5321272,
+                        isOnline: true,
+                        lastOfflineTimestamp: null,
+                        energyBase: 39,
+                        energyMax: 200,
+                        energyRateMin: 15,
+                        energyUpdatedAt: now,
+                        donBase: 0,
+                        donMax: 25,
+                        donRateMin: 10,
+                        donUpdatedAt: now,
+                        warehouseEnd: futureMs(7, 55),
+                        levels: { hq: 19, comm: 19, cmd: 19, tech: 19, guard: 19, sniper: 19, biker: 19 },
+                        buildQueuesTotal: 2,
+                        buildQueuesUsed: 1,
+                        nextBuildQueueEnd: futureMs(16, 40),
+                        hqBuildEnd: futureMs(16, 47),
+                        baseTechEnd: futureMs(0, 7),
+                        trainGuardEnd: futureMs(3, 15),
+                        trainSniperEnd: futureMs(2, 25),
+                        trainBikerEnd: futureMs(2, 0),
+                        marchTotal: 4,
+                        marchUsed: 0,
+                        dispatchEndTime: now + eightHoursMs
+                    },
+                    {
+                        id: 2,
+                        name: "Maria Isabel",
+                        alliance: "[44K]",
+                        rank: "R2",
+                        power: 5810890,
+                        troops: 55000,
+                        rallyCap: 210960,
+                        rallyPower: 0, // Não Calculado
+                        isOnline: true,
+                        lastOfflineTimestamp: null,
+                        energyBase: 21,
+                        energyMax: 200,
+                        energyRateMin: 15,
+                        energyUpdatedAt: now,
+                        donBase: 0,
+                        donMax: 25,
+                        donRateMin: 10,
+                        donUpdatedAt: now,
+                        warehouseEnd: futureMs(7, 40),
+                        levels: { hq: 19, comm: 18, cmd: 18, tech: 18, guard: 19, sniper: 19, biker: 18 },
+                        buildQueuesTotal: 2,
+                        buildQueuesUsed: 2,
+                        nextBuildQueueEnd: futureMs(6, 40),
+                        hqBuildEnd: null, // 0h 0m
+                        baseTechEnd: futureMs(8, 42),
+                        trainGuardEnd: futureMs(4, 30),
+                        trainSniperEnd: futureMs(4, 30),
+                        trainBikerEnd: null, // 0h 0m
+                        marchTotal: 4,
+                        marchUsed: 1,
+                        dispatchEndTime: now + eightHoursMs
+                    },
+                    {
+                        id: 3,
+                        name: "Bishop",
+                        alliance: "[44K]",
+                        rank: "R2",
+                        power: 4223411,
+                        troops: 52000,
+                        rallyCap: 105000,
+                        rallyPower: 0,
+                        isOnline: true,
+                        lastOfflineTimestamp: null,
+                        energyBase: 42,
+                        energyMax: 200,
+                        energyRateMin: 15,
+                        energyUpdatedAt: now,
+                        donBase: 0,
+                        donMax: 25,
+                        donRateMin: 10,
+                        donUpdatedAt: now,
+                        warehouseEnd: futureMs(7, 40),
+                        levels: { hq: 17, comm: 16, cmd: 16, tech: 17, guard: 17, sniper: 17, biker: 17 },
+                        buildQueuesTotal: 2,
+                        buildQueuesUsed: 2,
+                        nextBuildQueueEnd: futureMs(1, 10),
+                        hqBuildEnd: null,
+                        baseTechEnd: futureMs(3, 50),
+                        trainGuardEnd: futureMs(4, 0),
+                        trainSniperEnd: futureMs(4, 0),
+                        trainBikerEnd: futureMs(4, 0),
+                        marchTotal: 3,
+                        marchUsed: 1,
+                        dispatchEndTime: now + eightHoursMs
+                    },
+                    {
+                        id: 4,
+                        name: "Bishop",
+                        alliance: "[44K]",
+                        rank: "R1",
+                        power: 3167350,
+                        troops: 40000,
+                        rallyCap: 87500,
+                        rallyPower: 0,
+                        isOnline: false,
+                        lastOfflineTimestamp: now,
+                        energyBase: 47,
+                        energyMax: 200,
+                        energyRateMin: 15,
+                        energyUpdatedAt: now,
+                        donBase: 0,
+                        donMax: 25,
+                        donRateMin: 10,
+                        donUpdatedAt: now,
+                        warehouseEnd: futureMs(7, 30),
+                        levels: { hq: 15, comm: 15, cmd: 15, tech: 15, guard: 15, sniper: 15, biker: 15 },
+                        buildQueuesTotal: 2,
+                        buildQueuesUsed: 1,
+                        nextBuildQueueEnd: futureMs(13, 43),
+                        hqBuildEnd: futureMs(13, 43),
+                        baseTechEnd: futureMs(1, 40),
+                        trainGuardEnd: futureMs(2, 20),
+                        trainSniperEnd: futureMs(2, 20),
+                        trainBikerEnd: futureMs(2, 20),
+                        marchTotal: 3,
+                        marchUsed: 1,
+                        dispatchEndTime: now + eightHoursMs
+                    },
+                    {
+                        id: 5,
+                        name: "Honda",
+                        alliance: "[44K]",
+                        rank: "R1",
+                        power: 2405913,
+                        troops: 38000,
+                        rallyCap: 62000,
+                        rallyPower: 0,
+                        isOnline: false,
+                        lastOfflineTimestamp: now,
+                        energyBase: 21,
+                        energyMax: 200,
+                        energyRateMin: 15,
+                        energyUpdatedAt: now,
+                        donBase: 0,
+                        donMax: 25,
+                        donRateMin: 10,
+                        donUpdatedAt: now,
+                        warehouseEnd: futureMs(7, 30),
+                        levels: { hq: 13, comm: 13, cmd: 13, tech: 13, guard: 13, sniper: 13, biker: 13 },
+                        buildQueuesTotal: 2,
+                        buildQueuesUsed: 1,
+                        nextBuildQueueEnd: futureMs(10, 0),
+                        hqBuildEnd: futureMs(10, 0),
+                        baseTechEnd: futureMs(0, 5),
+                        trainGuardEnd: futureMs(2, 0),
+                        trainSniperEnd: futureMs(2, 0),
+                        trainBikerEnd: futureMs(2, 0),
+                        marchTotal: 3,
+                        marchUsed: 1,
+                        dispatchEndTime: now + eightHoursMs
+                    }
+                ]
+            };
+        }
+
+        let appState = null;
+
+        function init() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    appState = JSON.parse(saved);
+                } catch (e) {
+                    appState = buildInitialState();
+                }
+            } else {
+                appState = buildInitialState();
+                saveState();
+            }
+            renderAll();
+            setInterval(tickTimers, 1000);
+        }
+
+        function saveState() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        }
+
+        // Formatação numérica estilo brasileiro (ex: 7.207.261)
+        function formatNumber(num) {
+            return Number(num || 0).toLocaleString('pt-BR');
+        }
+
+        // Formatar milissegundos restantes em HH:MM:SS ou "LIVRE"
+        function formatRemaining(endTimestamp, emptyLabel = "LIVRE") {
+            if (!endTimestamp) return emptyLabel;
+            const diff = endTimestamp - Date.now();
+            if (diff <= 0) return emptyLabel;
+            const totalSec = Math.floor(diff / 1000);
+            const h = Math.floor(totalSec / 3600);
+            const m = Math.floor((totalSec % 3600) / 60);
+            const s = totalSec % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        // Calcular energia regenerada automaticamente desde a última atualização
+        function getCurrentEnergy(char) {
+            if (char.energyBase >= char.energyMax) return char.energyMax;
+            const elapsedMins = (Date.now() - char.energyUpdatedAt) / 60000;
+            const gained = Math.floor(elapsedMins / char.energyRateMin);
+            return Math.min(char.energyMax, char.energyBase + Math.max(0, gained));
+        }
+
+        // Calcular doações regeneradas automaticamente desde a última atualização
+        function getCurrentDonations(char) {
+            if (char.donBase >= char.donMax) return char.donMax;
+            const elapsedMins = (Date.now() - char.donUpdatedAt) / 60000;
+            const gained = Math.floor(elapsedMins / char.donRateMin);
+            return Math.min(char.donMax, char.donBase + Math.max(0, gained));
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const styles = {
+                info: 'bg-blue-900/95 border-blue-500 text-blue-100',
+                warning: 'bg-amber-900/95 border-amber-500 text-amber-100',
+                danger: 'bg-red-900/95 border-red-500 text-red-100',
+                success: 'bg-emerald-900/95 border-emerald-500 text-emerald-100'
+            };
+            toast.className = `${styles[type]} border px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
+            toast.innerHTML = `<i class="fa-solid fa-circle-info"></i> <span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // Alternar Status Online/Offline (Máximo 3 simultâneos)
+        function toggleOnlineStatus(id) {
+            const char = appState.characters.find(c => c.id === id);
+            if (!char) return;
+
+            if (!char.isOnline) {
+                const onlineCount = appState.characters.filter(c => c.isOnline).length;
+                if (onlineCount >= 3) {
+                    showToast('Limite de 3 personagens ONLINE atingido! Desconecte um antes de ativar este.', 'danger');
+                    return;
+                }
+                char.isOnline = true;
+                char.lastOfflineTimestamp = null;
+                showToast(`${char.name} (#0${char.id}) agora está ONLINE.`, 'success');
+            } else {
+                char.isOnline = false;
+                char.lastOfflineTimestamp = Date.now();
+                showToast(`${char.name} (#0${char.id}) entrou em modo OFFLINE.`, 'info');
+            }
+
+            saveState();
+            renderAll();
+        }
+
+        // Ativar / Reiniciar Despacho Automático (8h)
+        function toggleDispatch(id) {
+            const char = appState.characters.find(c => c.id === id);
+            if (!char) return;
+
+            if (char.dispatchEndTime && char.dispatchEndTime > Date.now()) {
+                char.dispatchEndTime = null;
+                showToast(`Despacho automático de ${char.name} (#0${char.id}) encerrado.`, 'warning');
+            } else {
+                char.dispatchEndTime = Date.now() + (8 * 3600 * 1000);
+                showToast(`Despacho de 8h iniciado para ${char.name} (#0${char.id})!`, 'success');
+            }
+
+            saveState();
+            renderAll();
+        }
+
+        // Atualizar cabeçalho global (Poder Total, Tropas Totais, Sessões Ativas, Rotação)
+        function updateHeaderAndSummary() {
+            let totalPower = 0;
+            let totalTroops = 0;
+            let onlineCount = 0;
+
+            appState.characters.forEach(c => {
+                totalPower += Number(c.power) || 0;
+                totalTroops += Number(c.troops) || 0;
+                if (c.isOnline) onlineCount++;
+            });
+
+            document.getElementById('global-total-power').textContent = formatNumber(totalPower);
+            document.getElementById('global-total-troops').textContent = formatNumber(totalTroops);
+
+            const counterText = document.getElementById('online-counter-text');
+            const colorClass = onlineCount === 3 ? 'text-amber-400' : 'text-emerald-400';
+            counterText.innerHTML = `<span class="${colorClass}">${onlineCount}</span> / 3 Online`;
+
+            const slotsContainer = document.getElementById('online-slots-visual');
+            slotsContainer.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                const active = i < onlineCount;
+                slotsContainer.innerHTML += `<div class="w-2.5 h-7 rounded transition-all duration-300 ${active ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-slate-700'}"></div>`;
+            }
+
+            // Timer global da aliança
+            const allTechEl = document.getElementById('global-alliance-tech-timer');
+            const allTechStr = formatRemaining(appState.allianceTechEnd, "CONCLUÍDA / LIVRE");
+            allTechEl.textContent = allTechStr;
+            allTechEl.className = `font-tactical text-base font-bold ${allTechStr === 'CONCLUÍDA / LIVRE' ? 'text-emerald-400' : 'text-purple-300'}`;
+
+            // Recomendação dinâmica
+            const recEl = document.getElementById('recommendation-text');
+            const offlineChars = appState.characters.filter(c => !c.isOnline);
+            if (offlineChars.length === 0) {
+                recEl.innerHTML = "Você atingiu o limite máximo de 3 personagens online simultaneamente.";
+            } else {
+                const ranked = [...offlineChars].sort((a, b) => {
+                    const eA = getCurrentEnergy(a) / a.energyMax;
+                    const eB = getCurrentEnergy(b) / b.energyMax;
+                    const dA = (!a.dispatchEndTime || a.dispatchEndTime <= Date.now()) ? 1 : 0;
+                    const dB = (!b.dispatchEndTime || b.dispatchEndTime <= Date.now()) ? 1 : 0;
+                    return (eB + dB) - (eA + dA);
+                });
+                const next = ranked[0];
+                recEl.innerHTML = `Próximo sugerido para entrar: <strong class="text-amber-400">${next.name} (#0${next.id})</strong> — Energia: <span class="text-white">${getCurrentEnergy(next)}/${next.energyMax}</span> | Doações: <span class="text-white">${getCurrentDonations(next)}/${next.donMax}</span>`;
+            }
+        }
+
+        function renderAll() {
+            updateHeaderAndSummary();
+            const grid = document.getElementById('characters-grid');
+            grid.innerHTML = '';
+
+            appState.characters.forEach(char => {
+                const currEnergy = getCurrentEnergy(char);
+                const energyPct = Math.min(100, Math.round((currEnergy / char.energyMax) * 100));
+                const missingEnergy = Math.max(0, char.energyMax - currEnergy);
+                const minsToFullEnergy = missingEnergy * char.energyRateMin;
+                const energyEta = missingEnergy === 0 ? "Cheia!" : `Cheia em ${Math.floor(minsToFullEnergy / 60)}h ${minsToFullEnergy % 60}m`;
+
+                const currDon = getCurrentDonations(char);
+                const donPct = Math.min(100, Math.round((currDon / char.donMax) * 100));
+
+                const isDispatchActive = char.dispatchEndTime && char.dispatchEndTime > Date.now();
+                const buildQueuesFree = Math.max(0, char.buildQueuesTotal - char.buildQueuesUsed);
+                const marchFree = Math.max(0, char.marchTotal - char.marchUsed);
+
+                const card = document.createElement('div');
+                card.className = `bg-police-800/95 rounded-2xl p-4 sm:p-5 flex flex-col justify-between transition-all duration-300 ${char.isOnline ? 'tactical-card-active' : 'tactical-border opacity-95'}`;
+
+                card.innerHTML = `
+                    <div>
+                        <!-- Cabeçalho do Card -->
+                        <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-700/80">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="bg-amber-500/20 text-amber-400 border border-amber-500/40 font-tactical font-bold text-[11px] px-2 py-0.5 rounded">
+                                        GABINETE NV.${char.levels.hq}
+                                    </span>
+                                    <span class="bg-blue-500/15 text-blue-300 border border-blue-500/30 text-[11px] font-bold px-1.5 py-0.5 rounded">
+                                        ${char.alliance} ${char.rank}
+                                    </span>
+                                    <span class="text-[11px] text-slate-400 font-mono">#0${char.id}</span>
+                                </div>
+                                <h3 class="font-tactical text-xl font-bold text-white mt-1 tracking-wide">${char.name}</h3>
+                            </div>
+
+                            <div class="flex items-center gap-1.5">
+                                <!-- Lápis para edição completa -->
+                                <button onclick="openEditModal(${char.id})" title="Editar dados deste personagem" class="w-8 h-8 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 text-amber-400 border border-amber-500/40 flex items-center justify-center transition">
+                                    <i class="fa-solid fa-pencil text-xs"></i>
+                                </button>
+                                <!-- Botão Online / Offline -->
+                                <button onclick="toggleOnlineStatus(${char.id})" class="px-2.5 py-1.5 rounded-lg font-tactical font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 transition shadow ${char.isOnline ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 hover:bg-emerald-500/30' : 'bg-slate-700/80 text-slate-400 border border-slate-600 hover:bg-slate-700 hover:text-white'}">
+                                    <span class="w-2 h-2 rounded-full ${char.isOnline ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}"></span>
+                                    ${char.isOnline ? 'Online' : 'Offline'}
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Poder, Tropas e Mobilização -->
+                        <div class="grid grid-cols-2 gap-2 py-3 border-b border-slate-700/60 text-xs">
+                            <div class="bg-police-900/80 p-2 rounded-lg border border-slate-800">
+                                <div class="text-[10px] text-slate-400 uppercase">Poder Total</div>
+                                <div class="font-tactical font-bold text-sm text-blue-300">${formatNumber(char.power)}</div>
+                            </div>
+                            <div class="bg-police-900/80 p-2 rounded-lg border border-slate-800">
+                                <div class="text-[10px] text-slate-400 uppercase">Tropas</div>
+                                <div class="font-tactical font-bold text-sm text-emerald-300">${formatNumber(char.troops)}</div>
+                            </div>
+                            <div class="bg-police-900/80 p-2 rounded-lg border border-slate-800">
+                                <div class="text-[10px] text-slate-400 uppercase">Cap. Mobilização</div>
+                                <div class="font-tactical font-bold text-xs text-slate-200">${formatNumber(char.rallyCap)}</div>
+                            </div>
+                            <div class="bg-police-900/80 p-2 rounded-lg border border-slate-800">
+                                <div class="text-[10px] text-slate-400 uppercase">Poder Mobilização</div>
+                                <div class="font-tactical font-bold text-xs ${char.rallyPower > 0 ? 'text-amber-300' : 'text-slate-500'}">
+                                    ${char.rallyPower > 0 ? formatNumber(char.rallyPower) : 'Não Calculado'}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Despacho Automático (8 Horas) -->
+                        <div class="my-3 bg-police-900/95 border ${isDispatchActive ? 'border-indigo-500/40' : 'border-slate-700/70'} rounded-xl px-3 py-2.5 flex items-center justify-between">
+                            <div>
+                                <div class="text-[10px] uppercase tracking-wider font-semibold ${isDispatchActive ? 'text-indigo-300' : 'text-slate-400'} flex items-center gap-1.5">
+                                    <i class="fa-solid fa-truck-fast"></i> Despacho Automático (8h)
+                                </div>
+                                <div class="font-tactical text-base font-bold ${isDispatchActive ? 'text-white' : 'text-slate-500'}" data-timer-dispatch="${char.id}">
+                                    ${isDispatchActive ? formatRemaining(char.dispatchEndTime, 'EXPIRADO') : 'INATIVO'}
+                                </div>
+                            </div>
+                            <button onclick="toggleDispatch(${char.id})" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider transition ${isDispatchActive ? 'bg-red-500/20 text-red-300 border border-red-500/40 hover:bg-red-500/30' : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow'}">
+                                ${isDispatchActive ? 'Parar' : 'Ativar 8h'}
+                            </button>
+                        </div>
+
+                        <!-- Barras de Energia e Doações -->
+                        <div class="space-y-2.5 text-xs pb-3 border-b border-slate-700/60">
+                            <div>
+                                <div class="flex justify-between mb-1">
+                                    <span class="text-slate-300 font-medium"><i class="fa-solid fa-bolt text-amber-400 mr-1"></i> Energia: <strong class="text-white">${currEnergy}/${char.energyMax}</strong></span>
+                                    <span class="text-slate-400 text-[11px]">${energyEta} (${char.energyRateMin}m/pt)</span>
+                                </div>
+                                <div class="w-full bg-police-950 rounded-full h-2 overflow-hidden">
+                                    <div class="bg-gradient-to-r from-amber-500 to-yellow-400 h-2 rounded-full transition-all" style="width: ${energyPct}%"></div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <div class="flex justify-between mb-1">
+                                    <span class="text-slate-300 font-medium"><i class="fa-solid fa-hand-holding-dollar text-purple-400 mr-1"></i> Doações Aliança: <strong class="text-white">${currDon}/${char.donMax}</strong></span>
+                                    <span class="text-slate-400 text-[11px]">1 a cada ${char.donRateMin} min</span>
+                                </div>
+                                <div class="w-full bg-police-950 rounded-full h-2 overflow-hidden">
+                                    <div class="bg-gradient-to-r from-purple-600 to-fuchsia-400 h-2 rounded-full transition-all" style="width: ${donPct}%"></div>
+                                </div>
+                            </div>
+
+                            <!-- Armazém & Filas de Marcha -->
+                            <div class="grid grid-cols-2 gap-2 pt-1">
+                                <div class="bg-police-900/80 px-2.5 py-1.5 rounded-lg border border-slate-800 flex flex-col">
+                                    <span class="text-[10px] text-slate-400">Remessa Armazém:</span>
+                                    <span class="font-tactical font-bold text-xs text-amber-300" data-timer-wh="${char.id}">
+                                        ${formatRemaining(char.warehouseEnd, "PRONTO!")}
+                                    </span>
+                                </div>
+                                <div class="bg-police-900/80 px-2.5 py-1.5 rounded-lg border border-slate-800 flex flex-col">
+                                    <span class="text-[10px] text-slate-400">Filas de Marcha:</span>
+                                    <span class="font-tactical font-bold text-xs ${marchFree > 0 ? 'text-emerald-400' : 'text-amber-400'}">
+                                        ${char.marchUsed}/${char.marchTotal} Ocupadas (${marchFree} Livres)
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Cronômetros de Pesquisas & Treinos -->
+                        <div class="py-3 border-b border-slate-700/60 space-y-1.5 text-[11px]">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-blue-400 mb-1">
+                                <i class="fa-solid fa-microscope mr-1"></i> Pesquisas & Treino de Tropas
+                            </div>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <div class="bg-police-900/70 px-2 py-1 rounded flex justify-between items-center">
+                                    <span class="text-slate-400">Tec. Base:</span>
+                                    <span class="font-mono font-semibold text-blue-300" data-timer-basetech="${char.id}">${formatRemaining(char.baseTechEnd, "LIVRE")}</span>
+                                </div>
+                                <div class="bg-purple-950/30 border border-purple-500/20 px-2 py-1 rounded flex justify-between items-center">
+                                    <span class="text-purple-300">Tec. Aliança:</span>
+                                    <span class="font-mono font-semibold text-purple-200" data-timer-alltech="true">${formatRemaining(appState.allianceTechEnd, "00:00:00")}</span>
+                                </div>
+                                <div class="bg-police-900/70 px-2 py-1 rounded flex justify-between items-center">
+                                    <span class="text-slate-400">Treino Guarda:</span>
+                                    <span class="font-mono font-semibold text-slate-200" data-timer-guard="${char.id}">${formatRemaining(char.trainGuardEnd, "LIVRE")}</span>
+                                </div>
+                                <div class="bg-police-900/70 px-2 py-1 rounded flex justify-between items-center">
+                                    <span class="text-slate-400">Treino Atirador:</span>
+                                    <span class="font-mono font-semibold text-slate-200" data-timer-sniper="${char.id}">${formatRemaining(char.trainSniperEnd, "LIVRE")}</span>
+                                </div>
+                                <div class="col-span-2 bg-police-900/70 px-2 py-1 rounded flex justify-between items-center">
+                                    <span class="text-slate-400">Treino Motociclistas:</span>
+                                    <span class="font-mono font-semibold text-slate-200" data-timer-biker="${char.id}">${formatRemaining(char.trainBikerEnd, "LIVRE")}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Construções: Filas, Tempo Gabinete e Níveis dos 7 Setores -->
+                    <div class="pt-3">
+                        <div class="flex items-center justify-between text-[11px] mb-2">
+                            <span class="font-bold uppercase tracking-wider text-amber-400">
+                                <i class="fa-solid fa-hammer mr-1"></i> Obras (${char.buildQueuesUsed}/${char.buildQueuesTotal} Uso • ${buildQueuesFree} Livre)
+                            </span>
+                            <span class="text-slate-300 font-mono text-[10px]">
+                                Próx. Fila: <strong class="text-amber-300" data-timer-nextbuild="${char.id}">${formatRemaining(char.nextBuildQueueEnd, "LIVRE")}</strong>
+                            </span>
+                        </div>
+
+                        <div class="bg-amber-500/10 border border-amber-500/25 rounded-lg px-2.5 py-1.5 mb-2 flex justify-between items-center text-xs">
+                            <span class="text-amber-200 font-medium">Construção Gabinete Chefe:</span>
+                            <span class="font-mono font-bold text-amber-300" data-timer-hqbuild="${char.id}">${formatRemaining(char.hqBuildEnd, "00:00:00")}</span>
+                        </div>
+
+                        <div class="grid grid-cols-4 gap-1 text-center text-[10px]">
+                            <div class="bg-police-900/80 p-1 rounded border border-slate-800" title="Gabinete do Chefe">
+                                <div class="text-slate-400 truncate">Gabinete</div>
+                                <div class="font-tactical font-bold text-white">Nv.${char.levels.hq}</div>
+                            </div>
+                            <div class="bg-police-900/80 p-1 rounded border border-slate-800" title="Centro de Comunicações">
+                                <div class="text-slate-400 truncate">Comunic.</div>
+                                <div class="font-tactical font-bold text-white">Nv.${char.levels.comm}</div>
+                            </div>
+                            <div class="bg-police-900/80 p-1 rounded border border-slate-800" title="Centro de Comando">
+                                <div class="text-slate-400 truncate">Comando</div>
+                                <div class="font-tactical font-bold text-white">Nv.${char.levels.cmd}</div>
+                            </div>
+                            <div class="bg-police-900/80 p-1 rounded border border-slate-800" title="Centro de Pesquisas">
+                                <div class="text-slate-400 truncate">Pesquisa</div>
+                                <div class="font-tactical font-bold text-white">Nv.${char.levels.tech}</div>
+                            </div>
+                            <div class="bg-police-900/80 p-1 rounded border border-slate-800" title="Divisão de Guarda">
+                                <div class="text-slate-400 truncate">Guarda</div>
+                                <div class="font-tactical font-bold text-blue-300">Nv.${char.levels.guard}</div>
+                            </div>
+                            <div class="bg-police-900/80 p-1 rounded border border-slate-800" title="Divisão de Atiradores">
+                                <div class="text-slate-400 truncate">Atirador</div>
+                                <div class="font-tactical font-bold text-blue-300">Nv.${char.levels.sniper}</div>
+                            </div>
+                            <div class="col-span-2 bg-police-900/80 p-1 rounded border border-slate-800" title="Divisão de Motociclistas">
+                                <div class="text-slate-400 truncate">Motociclistas</div>
+                                <div class="font-tactical font-bold text-blue-300">Nv.${char.levels.biker}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                grid.appendChild(card);
+            });
+        }
+
+        // Atualização de todos os cronômetros a cada 1 segundo
+        function tickTimers() {
+            // Atualiza timer global da aliança
+            const allTechStr = formatRemaining(appState.allianceTechEnd, "CONCLUÍDA / LIVRE");
+            const globalAllEl = document.getElementById('global-alliance-tech-timer');
+            if (globalAllEl) globalAllEl.textContent = allTechStr;
+
+            document.querySelectorAll('[data-timer-alltech]').forEach(el => {
+                el.textContent = formatRemaining(appState.allianceTechEnd, "00:00:00");
+            });
+
+            appState.characters.forEach(c => {
+                const map = [
+                    { sel: `[data-timer-dispatch="${c.id}"]`, end: c.dispatchEndTime, empty: 'INATIVO' },
+                    { sel: `[data-timer-wh="${c.id}"]`, end: c.warehouseEnd, empty: 'PRONTO!' },
+                    { sel: `[data-timer-basetech="${c.id}"]`, end: c.baseTechEnd, empty: 'LIVRE' },
+                    { sel: `[data-timer-guard="${c.id}"]`, end: c.trainGuardEnd, empty: 'LIVRE' },
+                    { sel: `[data-timer-sniper="${c.id}"]`, end: c.trainSniperEnd, empty: 'LIVRE' },
+                    { sel: `[data-timer-biker="${c.id}"]`, end: c.trainBikerEnd, empty: 'LIVRE' },
+                    { sel: `[data-timer-nextbuild="${c.id}"]`, end: c.nextBuildQueueEnd, empty: 'LIVRE' },
+                    { sel: `[data-timer-hqbuild="${c.id}"]`, end: c.hqBuildEnd, empty: '00:00:00' }
+                ];
+
+                map.forEach(item => {
+                    const el = document.querySelector(item.sel);
+                    if (el) el.textContent = formatRemaining(item.end, item.empty);
+                });
+            });
+        }
+
+        // Extrair horas e minutos restantes de um timestamp para preencher o formulário
+        function getHoursMinsFromEnd(endTimestamp) {
+            if (!endTimestamp || endTimestamp <= Date.now()) return { h: 0, m: 0 };
+            const totalMins = Math.ceil((endTimestamp - Date.now()) / 60000);
+            return {
+                h: Math.floor(totalMins / 60),
+                m: totalMins % 60
+            };
+        }
+
+        // Abrir Modal de Edição
+        function openEditModal(id, focusAlliance = false) {
+            const char = appState.characters.find(c => c.id === id);
+            if (!char) return;
+
+            document.getElementById('edit-id').value = char.id;
+            document.getElementById('modal-char-title').textContent = `${char.name} (#0${char.id})`;
+            document.getElementById('edit-name').value = char.name;
+            document.getElementById('edit-rank').value = char.rank;
+            document.getElementById('edit-power').value = char.power;
+            document.getElementById('edit-troops').value = char.troops;
+            document.getElementById('edit-rally-cap').value = char.rallyCap;
+            document.getElementById('edit-rally-power').value = char.rallyPower;
+
+            document.getElementById('edit-energy-curr').value = getCurrentEnergy(char);
+            document.getElementById('edit-energy-max').value = char.energyMax;
+            document.getElementById('edit-energy-rate').value = char.energyRateMin;
+
+            const wh = getHoursMinsFromEnd(char.warehouseEnd);
+            document.getElementById('edit-wh-h').value = wh.h;
+            document.getElementById('edit-wh-m').value = wh.m;
+
+            document.getElementById('edit-don-curr').value = getCurrentDonations(char);
+            document.getElementById('edit-don-max').value = char.donMax;
+            document.getElementById('edit-don-rate').value = char.donRateMin;
+
+            document.getElementById('edit-march-curr').value = char.marchUsed;
+            document.getElementById('edit-march-max').value = char.marchTotal;
+
+            document.getElementById('edit-lvl-hq').value = char.levels.hq;
+            document.getElementById('edit-lvl-comm').value = char.levels.comm;
+            document.getElementById('edit-lvl-cmd').value = char.levels.cmd;
+            document.getElementById('edit-lvl-tech').value = char.levels.tech;
+            document.getElementById('edit-lvl-guard').value = char.levels.guard;
+            document.getElementById('edit-lvl-sniper').value = char.levels.sniper;
+            document.getElementById('edit-lvl-biker').value = char.levels.biker;
+
+            document.getElementById('edit-build-used').value = char.buildQueuesUsed;
+            document.getElementById('edit-build-total').value = char.buildQueuesTotal;
+
+            const nb = getHoursMinsFromEnd(char.nextBuildQueueEnd);
+            document.getElementById('edit-t-nextbuild-h').value = nb.h;
+            document.getElementById('edit-t-nextbuild-m').value = nb.m;
+
+            const hqb = getHoursMinsFromEnd(char.hqBuildEnd);
+            document.getElementById('edit-t-hq-h').value = hqb.h;
+            document.getElementById('edit-t-hq-m').value = hqb.m;
+
+            const bt = getHoursMinsFromEnd(char.baseTechEnd);
+            document.getElementById('edit-t-basetech-h').value = bt.h;
+            document.getElementById('edit-t-basetech-m').value = bt.m;
+
+            const at = getHoursMinsFromEnd(appState.allianceTechEnd);
+            document.getElementById('edit-t-alltech-h').value = at.h;
+            document.getElementById('edit-t-alltech-m').value = at.m;
+
+            const tg = getHoursMinsFromEnd(char.trainGuardEnd);
+            document.getElementById('edit-t-guard-h').value = tg.h;
+            document.getElementById('edit-t-guard-m').value = tg.m;
+
+            const ts = getHoursMinsFromEnd(char.trainSniperEnd);
+            document.getElementById('edit-t-sniper-h').value = ts.h;
+            document.getElementById('edit-t-sniper-m').value = ts.m;
+
+            const tb = getHoursMinsFromEnd(char.trainBikerEnd);
+            document.getElementById('edit-t-biker-h').value = tb.h;
+            document.getElementById('edit-t-biker-m').value = tb.m;
+
+            const modal = document.getElementById('edit-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            if (focusAlliance) {
+                setTimeout(() => {
+                    document.getElementById('edit-t-alltech-h').focus();
+                    document.getElementById('edit-t-alltech-h').select();
+                }, 100);
+            }
+        }
+
+        function closeEditModal() {
+            const modal = document.getElementById('edit-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function readFutureFromInputs(hId, mId) {
+            const h = parseInt(document.getElementById(hId).value) || 0;
+            const m = parseInt(document.getElementById(mId).value) || 0;
+            return futureMs(h, m);
+        }
+
+        function saveCharacterData(e) {
+            e.preventDefault();
+            const id = parseInt(document.getElementById('edit-id').value);
+            const char = appState.characters.find(c => c.id === id);
+            if (!char) return;
+
+            const now = Date.now();
+
+            char.name = document.getElementById('edit-name').value.trim() || char.name;
+            char.rank = document.getElementById('edit-rank').value.trim() || char.rank;
+            char.power = parseInt(document.getElementById('edit-power').value) || 0;
+            char.troops = parseInt(document.getElementById('edit-troops').value) || 0;
+            char.rallyCap = parseInt(document.getElementById('edit-rally-cap').value) || 0;
+            char.rallyPower = parseInt(document.getElementById('edit-rally-power').value) || 0;
+
+            char.energyBase = parseInt(document.getElementById('edit-energy-curr').value) || 0;
+            char.energyMax = parseInt(document.getElementById('edit-energy-max').value) || 200;
+            char.energyRateMin = parseInt(document.getElementById('edit-energy-rate').value) || 15;
+            char.energyUpdatedAt = now;
+
+            char.warehouseEnd = readFutureFromInputs('edit-wh-h', 'edit-wh-m');
+
+            char.donBase = parseInt(document.getElementById('edit-don-curr').value) || 0;
+            char.donMax = parseInt(document.getElementById('edit-don-max').value) || 25;
+            char.donRateMin = parseInt(document.getElementById('edit-don-rate').value) || 10;
+            char.donUpdatedAt = now;
+
+            char.marchUsed = parseInt(document.getElementById('edit-march-curr').value) || 0;
+            char.marchTotal = parseInt(document.getElementById('edit-march-max').value) || 1;
+
+            char.levels = {
+                hq: parseInt(document.getElementById('edit-lvl-hq').value) || 1,
+                comm: parseInt(document.getElementById('edit-lvl-comm').value) || 1,
+                cmd: parseInt(document.getElementById('edit-lvl-cmd').value) || 1,
+                tech: parseInt(document.getElementById('edit-lvl-tech').value) || 1,
+                guard: parseInt(document.getElementById('edit-lvl-guard').value) || 1,
+                sniper: parseInt(document.getElementById('edit-lvl-sniper').value) || 1,
+                biker: parseInt(document.getElementById('edit-lvl-biker').value) || 1
+            };
+
+            char.buildQueuesUsed = parseInt(document.getElementById('edit-build-used').value) || 0;
+            char.buildQueuesTotal = parseInt(document.getElementById('edit-build-total').value) || 2;
+
+            char.nextBuildQueueEnd = readFutureFromInputs('edit-t-nextbuild-h', 'edit-t-nextbuild-m');
+            char.hqBuildEnd = readFutureFromInputs('edit-t-hq-h', 'edit-t-hq-m');
+            char.baseTechEnd = readFutureFromInputs('edit-t-basetech-h', 'edit-t-basetech-m');
+            char.trainGuardEnd = readFutureFromInputs('edit-t-guard-h', 'edit-t-guard-m');
+            char.trainSniperEnd = readFutureFromInputs('edit-t-sniper-h', 'edit-t-sniper-m');
+            char.trainBikerEnd = readFutureFromInputs('edit-t-biker-h', 'edit-t-biker-m');
+
+            // Atualiza a Pesquisa da Aliança globalmente para todos os 5 personagens
+            appState.allianceTechEnd = readFutureFromInputs('edit-t-alltech-h', 'edit-t-alltech-m');
+
+            saveState();
+            closeEditModal();
+            renderAll();
+            showToast(`Dados de ${char.name} (#0${char.id}) e Pesquisa da Aliança atualizados!`, 'success');
+        }
+
+        function openResetConfirm() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetConfirm() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmResetData() {
+            appState = buildInitialState();
+            saveState();
+            closeResetConfirm();
+            renderAll();
+            showToast('Dados iniciais restaurados com sucesso.', 'info');
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
